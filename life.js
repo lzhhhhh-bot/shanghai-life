@@ -29,11 +29,11 @@ function begin(){let name=$('nickname').value.replace(/[^\u3400-\u9fffA-Za-z0-9_
 function play(a){
  closeBox();S=upgrade(a);garageInit(S);roomInit(S);active=true;path=[];near=-1;$('use').innerHTML='';dress(S);$('splash').hidden=true;$('hud').hidden=false;$('markers').hidden=false
  $('tools').innerHTML=[['地图','mapUI()'],['工作','workUI()'],['生活','profile()'],['菜单','settings()']].map(([n,f])=>btn(n,f)).join('')
- hud();save();if(S.inside)homeIn();else if(S.loc)mapUI(S.loc)
+ streetView();save();if(S.inside)homeIn()
 }
 function help(){modal('春风里，第一天','<p>“'+S.name+'，钥匙拿好。左手边人才社招人，江边驿站也能跑单。上工前，先吃点热的。”</p><small>王阿姨 · 房东</small>'+opt('走去人才社','挑岗位、面试、签约','go(1)')+opt('先去吃饭','黄河路小馆 · 粢饭团','go(4)')+'<p>点地面或用摇杆、WASD 移动。地图 → 地点可跨区通勤，街区内点店铺步行。靠近地点按 E 互动。打开面板会暂停时间。</p>')}
 function settings(){modal('上海生活',opt('怎么玩','移动、赚钱与房租','help()')+opt('城市取材簿','新闻与生活梗出处','sources()')+opt('保存并回首页','存档留在本浏览器','quit()'))}
-function quit(){save();aerial=false;$('atlas').hidden=true;active=false;closeBox();$('hud').hidden=$('markers').hidden=true;$('splash').hidden=false;light(8);menu()}
+function quit(){save();swapStreet(0);aerial=false;$('atlas').hidden=true;active=false;closeBox();$('hud').hidden=$('markers').hidden=true;$('splash').hidden=false;light(8);menu()}
 function once(k){return S.done[k]===S.day}
 function mark(k){S.done[k]=S.day}
 function gain(n,label){S.money+=n;if(n>0)S.earned+=n;S.ledger.unshift([S.day,label,n]);S.ledger.length=Math.min(40,S.ledger.length)}
@@ -44,9 +44,11 @@ function advance(m,e=0,f=0,h=0){
 function goal(){
  if(S.gig)return ['送件 · '+at(S.gig).name,'到店交件，结清跑腿费']
  if(S.energy<16||S.t>=1320)return ['该回家了','生活 → 回家 · '+house()[0]+' · 休息']
+ if(S.food<18&&S.loc)return ['肚皮咕咕叫','点附近，去便利店吃点东西']
  if(S.food<18)return ['肚皮咕咕叫','小馆吃饭，或回家下碗面']
+ if(S.loc&&S.job<0)return [hubs[S.loc].name,'点附近，步行去面试或逛街']
  if(S.job<0)return ['第一份工作','点工作看招聘，或接滨江跑腿单']
- if(!once('work'))return [jobs[S.job][0]+' · '+jobs[S.job][3]+':00','点「工作」选通勤方式']
+ if(!once('work'))return [jobs[S.job][0]+' · '+jobs[S.job][3]+':00',S.loc===S.job+1?'已到单位附近 · 点工作打卡':'点「工作」选通勤方式']
  if(S.owner)return ['下班啦',house()[0]+' · 房贷剩 '+S.instalments+' 期'];return ['下班啦',(S.money>=S.rent?'房租已攒够':'房租还差 '+cash(S.rent-S.money))+' · '+(7-(S.day-1)%7)+' 天后扣款']
 }
 function hud(){
@@ -70,6 +72,7 @@ function route(x,z,id){
 }
 function visit(i){
  if(i<0||!active)return
+ if(S.loc)return districtVisit(i)
  path=[];let p=places[i],k=p.key
  if(!S.met.includes(k))S.met.push(k)
  if(S.gig===k){S.gig=null;mark('ran');creditDay();gain(74,'送件');advance(15,-4);notify('签收了！跑腿费 +74')}
@@ -79,7 +82,7 @@ function visit(i){
  if(k===S.home)html+=opt('进家门','睡觉、做饭、装修和添置家具','homeIn()')
  if(k==='flat'&&!S.owner&&S.home!=='flat')html+=opt('搬进梧桐公寓','搬家费 ¥280 · 周租 ¥1080 · 同街区换房','changeHouse(1,false)')
  if(k==='home'&&!S.owner&&S.home!=='home')html+=opt('搬回合租房','周租 ¥760 · 省点钞票','changeHouse(0,false)')
- if(k==='jobs')html+=opt('看招聘启事','22 个岗位 · 可投简历','board()')
+ if(k==='jobs')html+=opt('看招聘启事',jobs.length+' 个岗位 · 可投简历','board()')
  if(k==='school')html+=(S.edu<4?opt('学历进修 · '+degrees[S.edu+1],'¥120 · 180 分钟 · 游戏时间压缩','diploma()',once('study')):'')+skills.map((n,j)=>opt(n+'课 · 当前 '+S.skill[j]+' 级','¥48 · 90 分钟 · 每天一门','study('+j+')',once('study'))).join('')
  if(k==='run')html+=opt(S.gig?'继续送件':'接一单同城跑腿',S.gig?at(S.gig).name:'送到指定店铺 · ¥74','deliver()')
  if(k==='food')html+=opt('粢饭团','¥8 · 饱腹 +38','action(1)')+opt('排骨年糕','¥29 · 饱腹 +75 · 心情 +12','action(2)')
@@ -135,7 +138,7 @@ function commute(i,interview){
  if(!interview&&(S.energy<30||S.food<22))return notify('先吃点东西，或者歇会')
  let j=jobs[i],due=interview?1080:j[3]*60, d=distance(j),choices=optionsTo(i+1)
  if(S.t>due+(interview?0:60))return modal('来晚了','<p>'+(interview?'面试官下班了。':'过了补签时间，今天的班没赶上。')+'明天早点出门。</p>'+opt('去接跑腿单','今天也能赚点','go(10)'))
- if(S.loc===i+1)return onsite(i,interview)
+ if(S.loc===i+1){if(aerial)leaveMap();return onsite(i,interview)}
  modal(interview?'去面试 · '+j[1]:'出门上班 · '+j[1],'<p>'+clock(S.t)+' 出发　'+clock(due)+(interview?' 前到':' 开工')+'　'+d+' 公里</p><small>'+((rain()?'雨天，':'')+(choices[1][1]>14+Math.max(0,d-3)*3?'附近车少，平台报了加价单。':'路上车还算多。'))+' 网约车为模拟报价，另计返程。</small>'+choices.map(([n,c,m,e,desc],k)=>{
  let late=S.t+m-due,no=late>(interview?0:60)
  return opt(n+'　'+cash(c)+' · '+clock(S.t+m)+' 到',desc+(no?' · 已赶不上':late>0?' · 迟到扣 ¥35':'')+(e<0?' · 精力 '+e:''),'arrive('+i+','+interview+','+k+')',no||(c>0&&S.money<c)||S.energy+e<0)
@@ -185,6 +188,7 @@ const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
 renderer.domElement.onpointerdown=e=>{
  if(!active||panel.open||aerial)return
  ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera)
+ if(S.loc)return districtTap()
  let front=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-.6),new T.Vector3())
  if(hero.position.z>1&&front&&front.y>0&&front.y<6){
   let store=places.findIndex(p=>p.z>0&&Math.abs(p.x-front.x)<3.9)
@@ -202,26 +206,27 @@ function walk(dt,t){
  if(path.length){let [x,z,id]=path[0];dx=x-g.x;dz=z-g.z
  if(Math.hypot(dx,dz)<Math.max(.09,step)){g.x=x;g.z=z;path.shift();if(id!=null)visit(id);dx=dz=0}}
  let d=Math.hypot(dx,dz);if(d>0){
- let allowed=(x,z)=>Math.abs(x)<3.64||z>=1||z<=-5
- let a=clamp(g.x+dx/d*step,-28.5,28.5),b=clamp(g.z+dz/d*step,-12.6,11.8)
+ let allowed=(x,z)=>S.loc?z>=-9.9:Math.abs(x)<3.64||z>=1||z<=-5
+ let a=clamp(g.x+dx/d*step,-28.5,28.5),b=clamp(g.z+dz/d*step,S.loc?-9.9:-12.6,11.8)
  if(allowed(a,g.z))g.x=a;if(allowed(g.x,b))g.z=b
  }
  stride(hero,dx,dz,t)
  minute+=dt
  if(minute>=1.7){minute=0;advance(1)}
- if(!panel.open&&S.t>=1440){path=[];if(homeHub()){S.t=1439;modal("夜深了",opt("返回住处",house()[0],"goHome()"))}else{let h=at(S.home);g.set(h.x,0,h.z);sleepIn()}}
+ if(!panel.open&&S.t>=1440){path=[];if(S.loc||homeHub()){S.t=1439;modal("夜深了",opt("返回住处",house()[0],"goHome()"))}else{let h=at(S.home);g.set(h.x,0,h.z);sleepIn()}}
 }
 function labels(){
  let j=-1,best=2.1,g=hero.position,project=new T.Vector3()
- for(let [i,p] of places.entries()){
+ let list=S.loc?stops:places
+ for(let [i,p] of list.entries()){
  let d=Math.hypot(g.x-p.x,g.z-p.z)
  if(d<best){best=d;j=i}
- let v=project.set(p.x,2.95,p.z).project(camera),el=p.el
+ let v=project.set(p.x,S.loc?(p.key==="seat"?.9:1.86):2.95,p.z).project(camera),el=p.el
  let x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2
- el.hidden=i<6||panel.open||x<46||x>innerWidth-46||y<105||y>innerHeight-105||d>15||g.z>1&&p.z<0&&Math.abs(p.x)>4
+ el.hidden=panel.open||x<52||x>innerWidth-52||y<(innerWidth<740?145:96)||y>innerHeight-105||(S.loc?d>20:i<6||d>15||g.z>1&&p.z<0&&Math.abs(p.x)>4)
  if(!el.hidden){el.classList.toggle('on',d<2.1);el.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px)'}
  }
- if(near!==j){near=j;$('use').innerHTML=j<0?'':btn('E　'+places[j].name,'visit('+j+')','primary')}
+ if(near!==j){near=j;$('use').innerHTML=j<0?'':btn('E　'+list[j].name,'visit('+j+')','primary')}
 }
 function frame(now){
  requestAnimationFrame(frame);let dt=Math.min(.08,(now-last)/1000),t=now/1000

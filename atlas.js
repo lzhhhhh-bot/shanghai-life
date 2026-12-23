@@ -110,12 +110,9 @@ function atlasCard(){
  let here=S.loc===focus,j=jobs[focus-1]
  $('route').innerHTML='<b>'+hubs[focus].name+'</b><small>'+(j?j[1]+' · '+j[0]+'　'+wage(focus-1):'春风里 · 沿街商铺与滨江步道')+'</small><div>'+
  (j?btn(S.job===focus-1?'去打卡':'看招聘','openPost('+focus+')','dark'):'')+
- (here?btn(focus?'在附近逛逛':'进入街景','localVisit()','primary'):btn('前往 · '+Math.ceil(lengthOf(course(S.loc,focus)))+' km','journey('+focus+')','primary'))+'</div>'
+ (here?btn('进入街景','localVisit()','primary'):btn('前往 · '+Math.ceil(lengthOf(course(S.loc,focus)))+' km','journey('+focus+')','primary'))+'</div>'
 }
-function localVisit(){
- if(!S.loc)return leaveMap()
- modal(hubs[S.loc].name,(homeHub()===S.loc?opt("回家休息",house()[0],"goHome()"):"")+opt('进单位',jobs[S.loc-1][0],'openPost('+S.loc+')')+opt('便利店买饭团','¥8 · 饱腹 +38','action(1)')+opt('在街边坐一会儿','20 分钟 · 精力 +12','action(4)')+opt('返回春风里','选择返程交通','journey(0)'))
-}
+function localVisit(){leaveMap()}
 function openPost(n){if(S.job===n-1)workUI();else post(n-1)}
 function mapUI(i=S.loc){
  if(ride)return
@@ -125,9 +122,9 @@ function mapUI(i=S.loc){
  $('atlas').hidden=false;$('hud').hidden=$('markers').hidden=true
  $('pins').hidden=$('nav').hidden=false;atlasCard()
 }
-function leaveMap(){
+function leaveMap(arrived=false){
  if(ride)return
- if(S.loc)return journey(0)
+ streetView(arrived)
  aerial=false;$('atlas').hidden=true;$('hud').hidden=$('markers').hidden=false
 }
 function zoomBy(r){if(!ride)span=clamp(span*r,3,185)}
@@ -190,8 +187,7 @@ function atlasFrame(dt){
   $('miles').innerText='剩余 '+((1-f)*d).toFixed(1)+' 公里　预计 '+clock(S.t+o[2])+' 到达　'+cash(o[1]);$('tripbar').value=f
   if(f===1){
    for(let g of [trail,passed]){atlas.remove(g);g.children.forEach(m=>m.material.dispose())}
-   ride=null;S.loc=n;tripCost(o)
-   mapUI(n);selectHub(n);if(!n)leaveMap()
+   ride=null;S.loc=n;leaveMap(true);tripCost(o)
    if(done)done();else notify('已抵达'+hubs[n].name)
    return
   }
@@ -200,10 +196,19 @@ function atlasFrame(dt){
  eye.position.set(cx,180,cz+87.178);eye.lookAt(cx,0,cz);eye.updateProjectionMatrix();eye.updateMatrixWorld()
  let [x,z]=hubs[S.loc].p;marker.position.set(x,s*15,z);marker.scale.setScalar(s*38)
  let taken=[]
+ const pinWidth=atlasFrame.widths??=new Map()
+ const measure=atlasFrame.ctx??=document.createElement('canvas').getContext('2d')
+ measure.font='700 12px "Microsoft YaHei","PingFang SC",sans-serif'
  for(let i of [...hubs.keys()].sort((a,b)=>(a===focus?-2:a===S.loc?-1:0)-(b===focus?-2:b===S.loc?-1:0))){
   let el=$('pins').children[i],p=hubs[i].p,u=(p[0]-cx)/s+innerWidth/2,v=(p[1]-cz)/s+innerHeight/2
-  el.hidden=u<38||v<70||u>innerWidth-38||v>innerHeight-125||taken.some(([a,b])=>Math.abs(u-a)<109&&Math.abs(v-b)<39)
-  if(!el.hidden){taken.push([u,v]);el.style.left=u+'px';el.style.top=v+'px';el.className='pin '+(i===S.loc?'here':i===focus?'chosen':'');el.textContent=(i===S.loc?'● ':'')+hubs[i].name}
+  let label=(i===S.loc?'● ':'')+(i>=23&&span>31?districts[i][0]:hubs[i].name)
+  if(!pinWidth.has(label))pinWidth.set(label,Math.ceil(measure.measureText(label).width/2)+9)
+  let pad=pinWidth.get(label)
+  el.hidden=u<pad||v<70||u>innerWidth-pad||v>innerHeight-125||taken.some(([a,b,r])=>Math.abs(u-a)<pad+r&&Math.abs(v-b)<31)
+  if(!el.hidden){
+   taken.push([u,v,pad]);el.style.left=u+'px';el.style.top=v+'px';el.className='pin '+(i===S.loc?'here':i===focus?'chosen':'')
+   if(el.textContent!==label)el.textContent=label
+  }
  }
  $('scale').textContent=(span<8?1:span<50?5:10)+' km';$('scale').style.width=parseFloat($('scale').textContent)/s+'px'
  renderer.render(atlas,eye)

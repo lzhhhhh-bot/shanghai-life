@@ -1,6 +1,6 @@
 // Calendar payroll. Attendance is separate from elapsed employment.
-const rates=[0,6600,0,15800,0,11200,0,13900,0,7800,10300,12600,0,7400,0,0,0,0,9100,10800,9300,12800]
-const yearsRequired=[0,0,3,24,0,12,12,24,3,6,12,24,3,6,0,6,0,6,6,12,12,24]
+const rates=[0,6600,0,15800,0,11200,0,13900,0,7800,10300,12600,0,7400,0,0,0,0,9100,10800,9300,12800,0,10800,0,0,7200,8200]
+const yearsRequired=[0,0,3,24,0,12,12,24,3,6,12,24,3,6,0,6,0,6,6,12,12,24,0,12,3,3,0,6]
 offices.forEach((r,i)=>r[4]=yearsRequired[i])
 const dateOf=d=>new Date(Date.UTC(2027,0,d)),dateLabel=d=>{let a=dateOf(d);return a.getUTCFullYear()+'年'+(a.getUTCMonth()+1)+'月'+a.getUTCDate()+'日'}
 function historyText(m){return m?(m>=12?Math.floor(m/12)+'年':'')+(m%12?m%12+'个月':''):'无经验'}

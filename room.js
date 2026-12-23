@@ -14,7 +14,7 @@ function homeIn(){
 }
 function homeOut(){
  closeBox();indoors=S.inside=false;$('interior').hidden=true
- if(S.loc)mapUI();else leaveMap()
+ leaveMap()
  hud();save()
 }
 function buildRoom(){

@@ -27,3 +27,7 @@ dialog{width:min(460px,93vw);max-height:86dvh;overscroll-behavior:contain;border
 #interior button:not(.primary){color:#123f41}
 #housePins button{position:absolute;transform:translate(-50%,-100%);border-radius:18px;box-shadow:0 4px 10px #16181b36;padding:7px 13px;font-size:13px}
 @media(max-width:450px){#houseInfo{font-size:12px}#housePins button{font-size:11px;padding:6px 8px}}
+
+#area{position:fixed;top:118px;left:16px;background:#114747eb;color:#fff5d6;font-size:14px;padding:9px 14px}
+@media(max-width:740px){#area{left:10px;top:144px;font-size:12px}}
+@media(max-height:540px){#area{top:96px}}
