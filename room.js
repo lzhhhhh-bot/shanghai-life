@@ -132,17 +132,18 @@ function buildRoom(){
  if(has(4)){c(0xc26442,-.57,.31,-2,.48,.57,.46);for(let j=0;j<9;j++)piece(leaf,0x347652,-.57+Math.cos(j*4)*.19,.65+j*.07,-2+Math.sin(j*4)*.21,.36,.54,.27,j,.6*j)}
  if(has(5)){c(metal,2.99,.92,-.94,.047,1.84,.047);piece(tip,0xffc15f,2.99,1.85,-.94,.65,.53,.65);let glow=new T.PointLight(0xffbb64,6,4);glow.position.set(2.91,1.58,-.92);room.add(glow)}
  if(has(6)){for(let i=0;i<4;i++){b(wood,-3.22-wing,1.04+i*.41,1.76,.49,.064,1.59);for(let q=0;q<10;q++)b([fabric,gold,linen,red][(i+q)%4],-3.22-wing,1.22+i*.41,1.1+q*.142,.37,.32,.118)}}
+ drawNursery(bedX,wood,linen,fabric)
  let first=scene.children.length;flush()
  for(let m of scene.children.slice(first)){m.userData.baked=true;room.add(m)}
- roomHero=hero.clone();roomHero.position.set(shared?-.68:-.56,.06,.22);roomHero.rotation.y=.48;room.add(roomHero)
+ roomHero=hero.clone();roomHero.position.set(shared?-.68:-.56,.06,.22);roomHero.rotation.y=.48;room.add(roomHero);familyModels();$('homeFamily').hidden=!S.family&&S.love.partner===null
  $('housePins').innerHTML=[['睡觉',bedX,1,-.75,'sleepIn()'],['做饭',1.25,1.3,-2,'eatery()'],...(has(3)?[['午休',2.63,1,.91,'nap()']]:[]),...(has(6)?[['读书',-3-wing,2.1,1.79,'readBook()']]:[])].map(([n,x,y,z,f])=>'<button data-v="'+[x,y,z]+'" onclick="'+f+'">'+n+'</button>').join('')
 }
 function roomFrame(t){
  let w=Math.max(room.userData.span,(house()[6]==='river'?12:10)*innerWidth/innerHeight),h=w*innerHeight/innerWidth
  roomCam.left=-w/2;roomCam.right=w/2;roomCam.top=h/2;roomCam.bottom=-h/2;roomCam.updateProjectionMatrix();roomCam.updateMatrixWorld()
- roomHero.rotation.y=.48+Math.sin(t*.8)*.08
+ familyPose(t);roomHero.rotation.y=.48+Math.sin(t*.8)*.08
  for(let el of $('housePins').children){let p=new T.Vector3(...el.dataset.v.split(',').map(Number)).project(roomCam);el.style.left=(p.x+1)*50+'%';el.style.top=(1-p.y)*50+'%'}
- $('houseInfo').innerText=house()[0]+' · '+decor[S.theme][0]+'　'+cash(S.money)+'\n'+dateLabel(S.day)+' '+clock(S.t)+'　精力 '+Math.round(S.energy)+'　心情 '+Math.round(S.mood)+'　饱腹 '+Math.round(S.food)
+ $('houseInfo').innerText=house()[0]+' · '+decor[S.theme][0]+'　'+(sharedHome()?'家庭 ':'')+cash(S.money)+'\n'+dateLabel(S.day)+' '+clock(S.t)+'　精力 '+Math.round(S.energy)+'　心情 '+Math.round(S.mood)+'　饱腹 '+Math.round(S.food)
  renderer.render(room,roomCam)
 }
 function furnishing(){
@@ -159,4 +160,3 @@ function styleRoom(i){
 function nap(){if(once('nap'))return notify('今天已经午休过了');mark('nap');advance(40,22);save()}
 function readBook(){if(once('read'))return notify('明天再读吧');modal('读一小时',skills.map((s,i)=>opt(s,'能力 +1 · 消耗 6 精力','learn('+i+')')).join(''))}
 function learn(i){if(once('read'))return;mark('read');S.skill[i]++;advance(60,-6);closeBox()}
-

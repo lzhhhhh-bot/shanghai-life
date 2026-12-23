@@ -54,7 +54,7 @@ function addContact(i){
 }
 function loveStatus(i){
  let c=S.love.contacts[i]
- return S.love.partner===i?'恋人':c.heart>=55?'心动':c.heart>=32?'熟络':'初识'
+ return S.love.partner===i?familyStatus():c.heart>=55?'心动':c.heart>=32?'熟络':'初识'
 }
 function whereLove(i){
  const l=singles[i][3]
@@ -94,7 +94,8 @@ function loveArrival(i){
 function loveCard(i){
  let l=S.love,c=l.contacts[i],p=singles[i],partner=l.partner===i,plan=l.plan
  let weight=p[9],pref=['工作','存款','颜值','身高'][weight.indexOf(Math.max(...weight))]
- let html='<div class="stub">'+lovePhoto(i)+p[1]+' · '+p[2]+' 岁　/　'+p[8][c.job]+'<b>'+c.height+' cm　颜值 '+c.looks+'　<span style="white-space:nowrap">存款 '+cash(c.money)+'</span></b>'+loveStatus(i)+'　好感 '+c.heart+'/100　赴约 '+c.dates+' 次</div><p>'+p[7]+'</p><small>更看重'+pref+' · 当前契合 '+affinity(i)+'/100 · '+(c.note||'刚加上好友')+'</small>'
+ let html='<div class="stub">'+lovePhoto(i)+p[1]+' · '+p[2]+' 岁　/　'+p[8][c.job]+'<b>'+c.height+' cm　颜值 '+c.looks+'　<span style="white-space:nowrap">'+(partner&&sharedHome()?'家庭 '+cash(S.money):'存款 '+cash(c.money))+'</span></b>'+loveStatus(i)+'　好感 '+c.heart+'/100　赴约 '+c.dates+' 次</div><p>'+p[7]+'</p><small>更看重'+pref+' · 当前契合 '+affinity(i)+'/100 · '+(c.note||'刚加上好友')+'</small>'
+ if(partner)html+=familyLink()
  if(plan?.id===i){
   html+=opt('去赴约 · 第 '+plan.day+' 天 22:00 前',whereLove(i)[2],'loveTrip('+i+')',plan.day!==S.day||S.t>1320)+opt('提前说一声，改天再约','取消约定，保留好感','cancelDate('+i+')')
  }
@@ -103,7 +104,7 @@ function loveCard(i){
   html+=opt('今天见面','22:00 前到 · '+whereLove(i)[2],'planDate('+i+',0)',c.last===S.day||S.t>1300||c.heart<15)+opt('约在明天','好感 15 起 · 爽约会掉好感','planDate('+i+',1)',c.heart<15)
  }
  if(l.partner===null)html+=opt('认真表白','好感 60 且见面至少两次 · 现在 '+c.heart+' / '+c.dates+' 次','confess('+i+')',c.heart<60||c.dates<2||!!plan&&plan.id!==i)
- if(partner)html+=opt('谈谈我们的关系','在一起 '+(S.day-l.since+1)+' 天 · 可以商量分开','separate('+i+')')
+ if(partner)html+=opt('谈谈我们的关系','在一起 '+(S.day-l.since+1)+' 天 · '+(S.family?.married?'商量离婚':'可以商量分开'),'separate('+i+')')
  html+=opt('回到缘分','查看联系人','loveUI()')+c.history.slice(-5).reverse().map(s=>'<p>'+s+'</p>').join('')
  modal(p[0],html)
 }
@@ -150,8 +151,8 @@ function confess(i){
 }
 function separate(i,yes=false){
  let l=S.love;if(l.partner!==i)return
- if(!yes)return modal('要和'+singles[i][0]+'分开吗？','<p>取消约会，关系回到朋友，好感降到 25。</p>'+opt('再想想','继续交往','loveCard('+i+')')+opt('好好道别','心情 −12','separate('+i+',true)'))
- let c=l.contacts[i];l.partner=null;l.plan=null;c.dates=0;c.heart=25;c.note='“那就先到这里吧。”';c.history.push('第 '+S.day+' 天 · 道别。')
+ if(!yes)return modal('要和'+singles[i][0]+(S.family?.married?'离婚吗？':'分开吗？'),(sharedHome()?divisionNote():'')+'<p>取消约会，关系回到朋友，好感降到 25。</p>'+opt('再想想','继续交往','loveCard('+i+')')+opt('好好道别','心情 −12','separate('+i+',true)'))
+ endSharing(i);let c=l.contacts[i];l.partner=null;l.plan=null;c.dates=0;c.heart=25;c.note='“那就先到这里吧。”';c.history.push('第 '+S.day+' 天 · 道别。')
  advance(15,0,0,-12);loveUI()
 }
 function loveClock(){
@@ -168,10 +169,11 @@ function loveMorning(){
 }
 // Render only once per person, using the street model and the existing WebGL context.
 const lovePhotos=[]
-function lovePhoto(i){
+function lovePhoto(i){let style=singles[i][4];return characterPhoto(i,style,style%coats.length,0x342723)}
+function characterPhoto(i,style,color,hair){
  if(!lovePhotos[i]){
-  const size=144,style=singles[i][4],studio=new T.Scene(),cam=new T.OrthographicCamera(-.42,.42,.42,-.42,.1,8)
-  const g=human(0,0,coats[style%coats.length],0x342723,style)
+  const size=144,studio=new T.Scene(),cam=new T.OrthographicCamera(-.42,.42,.42,-.42,.1,8)
+  const g=human(0,0,coats[color],hair,style)
   studio.add(g);g.rotation.y=i%2?-.31:.32;g.head.rotation.z=(i%3-1)*.09
   const light=new T.DirectionalLight(0xffe3ce,2.1)
   light.position.set(2,3,3);studio.add(new T.HemisphereLight(0xfff8ec,0xecd4c8,1.7),light)
