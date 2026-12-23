@@ -261,6 +261,7 @@ function buildDistrict(id){
 // The active district has its own interaction list. Never replace places:
 // story destinations and delivery ids still belong to Chunfeng Lane.
 function streetView(arrived=false){
+ clearEncounter()
  const id=S.loc
  swapStreet(id)
  if(arrived){

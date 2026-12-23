@@ -35,19 +35,19 @@ jobs.push(
  ['货运专员','浦东',0,11,7,324,4,2,'托盘实重和单据不符？','复磅并记下差额|按单据放行','过磅','货站主管'],
  ['生态调查员','崇明',0,12,6,435,2,3,'同一群鸟飞了回来？','比对脚环编号|累计两次','望远镜对焦','站长'])
 function startingCash(edu,months,bonus){
- let base=[5000,8000,12000,18000,25000][edu]
- let saved=months*[450,650,900,1250,1850][edu]
+ let base=[1800,2300,3000,3800,4800][edu]
+ let saved=months*[50,70,90,115,150][edu]
  return base+saved+Math.floor((base+saved)*bonus/10000)*100
 }
 function roll(){
  let rand=n=>Math.floor(Math.random()*n)
  let edu=rand(5),exp=rand(5)?rand(61):0,bonus=rand(21)
- return {edu,exp,money:startingCash(edu,exp,bonus),skill:skills.map(()=>rand(5))}
+ return {...personalRoll(),edu,exp,money:startingCash(edu,exp,bonus),skill:skills.map(()=>rand(5))}
 }
 function resume(a){
  let ring=(n,r)=>{let u=n*Math.PI/3;return [154+Math.sin(u)*r,87-Math.cos(u)*r]}
  let plot=f=>skills.map((_,n)=>ring(n,f(n)).join(',')).join(' ')
- return '<div class="cv"><b>'+degrees[a.edu]+'　·　'+historyText(a.exp)+'</b><strong>存款 '+cash(a.money)+'</strong></div><svg viewBox="0 0 308 174" style="width:100%;height:165px" role="img" aria-label="能力六维图">'+[12,24,36,48,60].map(r=>'<polygon points="'+plot(()=>r)+'" fill="none" stroke="#b5c9bd"/>').join('')+'<polygon points="'+plot(n=>Math.min(5,a.skill[n])*12)+'" stroke="#137a71" fill="#20a88865" stroke-width="2"/>'+skills.map((k,n)=>{let [x,y]=ring(n,75);return '<text text-anchor="middle" x="'+(x+(x>160?26:x<150?-26:0))+'" y="'+(y+5)+'" fill="#154841" font-size="13">'+k+' '+a.skill[n]+'</text>'}).join('')+'</svg>'
+ return '<div class="cv"><b>'+degrees[a.edu]+'　·　'+historyText(a.exp)+'</b><strong>存款 '+cash(a.money)+'</strong></div><small>身高 '+a.height+' cm　·　颜值 '+a.looks+'/100</small><svg viewBox="0 0 308 174" style="width:100%;height:165px" role="img" aria-label="能力六维图">'+[12,24,36,48,60].map(r=>'<polygon points="'+plot(()=>r)+'" fill="none" stroke="#b5c9bd"/>').join('')+'<polygon points="'+plot(n=>Math.min(5,a.skill[n])*12)+'" stroke="#137a71" fill="#20a88865" stroke-width="2"/>'+skills.map((k,n)=>{let [x,y]=ring(n,75);return '<text text-anchor="middle" x="'+(x+(x>160?26:x<150?-26:0))+'" y="'+(y+5)+'" fill="#154841" font-size="13">'+k+' '+a.skill[n]+'</text>'}).join('')+'</svg>'
 }
 let draft
 function reroll(){draft=roll();$('cv').innerHTML=resume(draft)+'<small>当前符合 '+jobs.filter((j,i)=>!missing(i,draft).length).length+' 个岗位 · 六维图外圈为 5 级<br>起步金与学历、工作月数有关，另有 0–20% 额外积蓄</small>'}

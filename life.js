@@ -1,7 +1,7 @@
 const panel=$('panel'),key='shanghai-life.v1',cash=n=>'¥'+n,clock=n=>(n>=1440?'次日 ':'')+String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0'),at=k=>places.find(p=>p.key===k)
 let S,active=false,path=[],near,taskTimer,toastId,keys={},stick=[0,0],last=performance.now(),minute=0
 function read(){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
-function save(){if(!S)return;S.x=hero.position.x;S.z=hero.position.z;try{localStorage.setItem(key,JSON.stringify(S))}catch{notify('无法保存，请允许此网站使用本地存储')}}
+function save(){if(!S)return;if(S.love)for(let c of Object.values(S.love.contacts))if(c.history.length>16)c.history=c.history.slice(-16);S.x=hero.position.x;S.z=hero.position.z;try{localStorage.setItem(key,JSON.stringify(S))}catch{notify('无法保存，请允许此网站使用本地存储')}}
 function notify(txt){clearTimeout(toastId);$('note').innerText=txt;toastId=setTimeout(()=>$('note').innerText='',3200)}
 function closeBox(){clearInterval(taskTimer);panel.close();panel.innerHTML=''}
 function modal(title,html,locked=false){
@@ -25,15 +25,15 @@ function chooseLook(){
  $('colors').innerHTML=coats.map((c,i)=>'<button aria-label="衣服 '+(i+1)+'" class="swatch '+(i===coat?'pick':'')+'" style="background:#'+c.toString(16).padStart(6,'0')+'" onclick="coat='+i+';chooseLook()"></button>').join('')
 }
 function begin(){let name=$('nickname').value.replace(/[^\u3400-\u9fffA-Za-z0-9_-]/g,'')||'小申'
- let a={name,style:look,coat,x:0,z:1.4,loc:7,day:1,t:440,energy:92,food:71,mood:78,...draft,met:[],story:[],bond:[0,0,0,0],items:[],ledger:[],done:{},job:-1,shift:0,score:0,paid:0,travel:0,ride:0,rent:0,houseId:-1,home:null,gig:null,earned:0};play(a);help()}
+ let a={name,style:look,coat,x:0,z:1.4,loc:7,day:1,t:440,energy:92,food:71,mood:78,...draft,met:[],story:[],bond:[0,0,0,0],items:[],ledger:[],done:{},job:-1,shift:0,score:0,paid:0,travel:0,ride:0,rent:0,houseId:-1,home:null,gig:null,earned:0};play(a);tapeIntro()}
 function play(a){
- closeBox();S=upgrade(a);garageInit(S);roomInit(S);active=true;path=[];near=-1;$('use').innerHTML='';dress(S);$('splash').hidden=true;$('hud').hidden=false;$('markers').hidden=false
+ closeBox();S=upgrade(a);storyStart();loveInit();streetGap=3+Math.random()*2;garageInit(S);roomInit(S);active=true;path=[];near=-1;$('use').innerHTML='';dress(S);hero.scale.y*=S.height/172;$('splash').hidden=true;$('hud').hidden=false;$('markers').hidden=false
  $('tools').innerHTML=[['地图','mapUI()'],['工作','workUI()'],['生活','profile()'],['菜单','settings()']].map(([n,f])=>btn(n,f)).join('')
  streetView();save();if(S.inside)homeIn()
 }
 function help(){modal(S.day===1&&S.loc===7?'虹桥，第一天':'在上海生活','<p>“箱子先寄我这儿吧。工作的地方定了，再找房子，省得每天换三趟地铁。”</p><small>虹桥 · 寄存处</small>'+opt('看看招聘','按简历筛选，先找能做的活','board()')+opt('看看租金','比较不同地段，确认入住再付钱','homesUI(false)')+opt('去春风里','咖啡店零工、小馆、夜校和跑腿','journey(0)')+'<p>点街面或用摇杆、WASD 移动。晚上从「生活」找住宿。</p>')}
 function settings(){modal('上海生活',opt('怎么玩','移动、赚钱与房租','help()')+opt('城市取材簿','新闻与生活梗出处','sources()')+opt('保存并回首页','存档留在本浏览器','quit()'))}
-function quit(){save();swapStreet(0);aerial=false;$('atlas').hidden=true;active=false;closeBox();$('hud').hidden=$('markers').hidden=true;$('splash').hidden=false;light(8);menu()}
+function quit(){clearEncounter();save();swapStreet(0);aerial=false;$('atlas').hidden=true;active=false;closeBox();$('hud').hidden=$('markers').hidden=true;$('splash').hidden=false;light(8);menu()}
 function once(k){return S.done[k]===S.day}
 function mark(k){S.done[k]=S.day}
 function gain(n,label){S.money+=n;if(n>0)S.earned+=n;S.ledger.unshift([S.day,label,n]);S.ledger.length=Math.min(40,S.ledger.length)}
@@ -47,20 +47,28 @@ function goal(){
  if(S.energy<16||S.t>=1320)return ['该回家了','生活 → 回家 · '+house()[0]+' · 休息']
  if(S.food<18&&S.loc)return ['肚皮咕咕叫','点附近，去便利店吃点东西']
  if(S.food<18)return ['肚皮咕咕叫',S.houseId<0?'黄河路小馆吃点东西':'小馆吃饭，或回家下碗面']
- if(S.job<0&&S.loc===7)return ['初到虹桥','点工作看招聘，点生活找住宿']
+ if(S.job<0&&S.loc===7&&S.day===1)return ['初到虹桥','点工作看招聘，点生活找住宿']
  if(S.loc&&S.job<0)return [hubs[S.loc].name,'点附近，步行去面试或逛街']
  if(S.job<0)return ['第一份工作','点工作看招聘，或接滨江跑腿单']
  if(!once('work'))return [jobs[S.job][0]+' · '+jobs[S.job][3]+':00',S.loc===S.job+1?'已到单位附近 · 点工作打卡':'点「工作」选通勤方式']
  if(S.houseId<0)return ['下班啦','还没租房 · 生活里可以找住宿']
  return ['下班啦',housingText()]
 }
+function goalOpen(){let p=S.love.plan;if(p?.day===S.day)loveCard(p.id);else tapeUI()}
 function hud(){
- let [a,b]=goal()
+ loveClock()
+ let [a,b]=goal(),q=tapeTarget()
+ if(q&&!S.tape.quiet){
+  let urgent=S.gig||S.energy<16||S.food<18||S.t>=1320||S.houseId<0&&S.t>=1200
+  if(!urgent){a='♪ '+q[2]+' ›';b=q[3]}else b='♪ '+q[2]+' ›'
+ }
+ let date=S.love.plan
+ if(date?.day===S.day){a=singles[date.id][0]+'有约 ›';b='22:00 前 · '+whereLove(date.id)[2]}
  $('stats').innerHTML='<div class="row"><b>D'+S.day+'　'+clock(S.t)+' · '+(rain()?'阵雨':'晴')+'</b><strong>'+cash(S.money)+'</strong></div><div class="row">'+['精力','饱腹','心情'].map((n,i)=>{let v=Math.round([S.energy,S.food,S.mood][i]);return '<div class="meter">'+n+' '+v+'<div class="bar"><i style="width:'+v+'%;background:'+['#329789','#eb8b37','#d8646b'][i]+'"></i></div></div>'}).join('')+'</div>'
  $('goal').innerHTML='<strong>'+a+'</strong><small>'+b+'</small>';light(S.t/60)
 }
 function profile(){
- modal(S.name+' · 第 '+S.day+' 天',opt('租房 · 买房 · 买车',house()[0]+' · '+(S.car<0?'暂无车辆':'车位 '+cash(house()[4])+'/月'),'assetsUI()')+opt(S.houseId<0?'临时住宿':'回家',house()[0],'goHome()')+foodPocket()+resume(S)+payroll()+timeline()+'<div class="ticket">'+house()[0]+'　'+housingText()+'<br>累计收入 '+cash(S.earned)+' · 通勤 '+cash(S.travel)+'<br>已付 '+S.paid+' 个月房租 · 城市见闻 '+S.story.length+'/'+stories.length+'</div><p>'+people.map((p,i)=>p[1]+' '+S.bond[i]+'/3 '+(S.bond[i]>=3?p[5]:'')).join('<br>')+'</p>'+opt('城市相册','回看遇到的上海故事','album()')+opt('通勤账本','新旧地铁票价对比 · 网约车开支','traffic()')+'<p>收支明细</p>'+S.ledger.map(([d,k,n])=>'<small>第 '+d+' 天　'+k+'　'+(n>0?'+':'')+n+'</small>').join(''))
+ modal(S.name+' · 第 '+S.day+' 天',opt('我的录音带 · 下班以后',tapeTarget()?.[3]||S.tape.ending,'tapeUI()')+opt('缘分 · '+(S.love.partner===null?'认识新朋友':singles[S.love.partner][0]),S.love.plan?'第 '+S.love.plan.day+' 天有约':'身高 '+S.height+' cm · 颜值 '+S.looks+' · 联系人 '+Object.keys(S.love.contacts).length,'loveUI()')+opt('街头相遇','回看路上遇到的人','encountersUI()')+opt('租房 · 买房 · 买车',house()[0]+' · '+(S.car<0?'暂无车辆':'车位 '+cash(house()[4])+'/月'),'assetsUI()')+opt(S.houseId<0?'临时住宿':'回家',house()[0],'goHome()')+foodPocket()+resume(S)+payroll()+timeline()+'<div class="ticket">'+house()[0]+'　'+housingText()+'<br>累计收入 '+cash(S.earned)+' · 通勤 '+cash(S.travel)+'<br>已付 '+S.paid+' 个月房租 · 城市见闻 '+S.story.length+'/'+stories.length+'</div><p>'+people.map((p,i)=>p[1]+' '+S.bond[i]+'/3 '+(S.bond[i]>=3?p[5]:'')).join('<br>')+'</p>'+opt('城市相册','回看遇到的上海故事','album()')+opt('通勤账本','新旧地铁票价对比 · 网约车开支','traffic()')+'<p>收支明细</p>'+S.ledger.map(([d,k,n])=>'<small>第 '+d+' 天　'+k+'　'+(n>0?'+':'')+n+'</small>').join(''))
 }
 function album(){modal('城市相册',stories.map(([k,n,t,a,b,r],i)=>S.story.includes(i)?'<div class="ticket"><b>'+n+'</b><p>'+t+'<br>'+b+'</p><a href="'+refs[r][1]+'" target="_blank" rel="noopener">取材 ↗</a></div>':opt('尚未遇见',at(k).name,'go('+places.indexOf(at(k))+')')).join(''))}
 function rain(){return [2,4,0].includes(S.day%7)}
@@ -73,12 +81,15 @@ function route(x,z,id){
  else if(z<=1&&z>=-4.9)path.push([0,a.z])
  path.push([x,z,id]);notify(id!=null?'步行去 '+places[id].name:'点按摇杆可停下')
 }
-function visit(i){
+function visit(i,normal=false){
  if(i<0||!active)return
- if(S.loc)return districtVisit(i)
+ const plan=S.love.plan
+ if(!normal&&plan?.day===S.day){let [loc,stop]=whereLove(plan.id),p=(S.loc?stops:places)[i];if(S.loc===loc&&i===stop&&Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<=.5)return loveArrival(plan.id)}
+ if(S.loc){if(!normal&&tapeHere(i))return tapeScene(i);return districtVisit(i)}
  path=[];let p=places[i],k=p.key
  if(!S.met.includes(k))S.met.push(k)
- if(S.gig===k){S.gig=null;mark('ran');creditDay();gain(74,'送件');advance(15,-4);notify('签收了！跑腿费 +74')}
+ if(S.gig===k){S.gig=null;mark('ran');creditDay();gain(74,'送件');let recorded=tapeWork('同城跑腿','车铃两声');advance(15,-4);notify(recorded?'跑腿费 +74 · 已录到车铃声':'签收了！跑腿费 +74')}
+ if(!normal&&tapeHere(i))return tapeScene(i)
  let ev=stories.findIndex(r=>r[0]===k),friend=people.findIndex(r=>r[0]===k)
  let html=ev>=0&&!S.story.includes(ev)?opt('街头见闻 · '+stories[ev][1],'停下听一听','story('+ev+')'):''
  if(friend>=0)html+=opt(people[friend][1]+'　'+S.bond[friend]+'/3',people[friend][2],'talk('+friend+')')
@@ -106,13 +117,13 @@ function buy(i){if(S.items.includes(i)||!pay([290,175,225][i],'家具'))return;S
 function study(i){if(once('study')||!pay(48,'夜校'))return;S.skill[i]++;mark('study');advance(90,-8,0,5);closeBox();notify(skills[i]+' +1')}
 function sleepIn(stay){
  if(!stay&&!indoors)return goHome()
- let beforeFood=S.food,beforeMood=S.mood;accrue();let paidNow=settle(),msg='楼下开始炸油条了。'
+ clearEncounter();let beforeFood=S.food,beforeMood=S.mood;accrue();let paidNow=settle(),msg='楼下开始炸油条了。'
  S.t=420;S.day++;paidNow+=renewRent()+bills();S.energy=clamp(80+decor[S.theme][2]+(S.items.includes(5)?5:0),0,100);S.food=clamp(S.food-12+(S.items.includes(1)?20:0),25,100);S.mood=clamp(S.mood+10+decor[S.theme][3]+(S.items.includes(4)?3:0)+(S.items.includes(2)?15:0),20,100)
  if(stay){S.energy=stay==='rest'?46:75;S.mood=clamp(beforeMood+(stay==='rest'?-8:5),0,100);S.food=clamp(beforeFood-12,25,100);msg=stay==='rest'?'天刚亮，腰有点酸。':'青旅前台收回了钥匙。'}
- advance(0);if(indoors)buildRoom();modal('第 '+S.day+' 天 · '+(rain()?'有雨':'晴天'),'<p>'+paidNow+msg+'</p><div class="ticket">'+(rain()?'雨天遇上早高峰，叫车可能又要加价。':'早点出门，地铁换乘留点空。')+'</div>'+btn('起床','closeBox()','primary'))
+ advance(0);if(indoors)buildRoom();modal('第 '+S.day+' 天 · '+(rain()?'有雨':'晴天'),'<p>'+paidNow+msg+'</p><div class="ticket">'+(rain()?'雨天遇上早高峰，叫车可能又要加价。':'早点出门，地铁换乘留点空。')+'</div>'+tapeMorning()+loveMorning()+btn('起床','closeBox()','primary'))
 }
 function deliver(){if(!S.gig){if(S.energy<5)return notify('先去公园坐会儿');S.gig=pick(['cafe','food','school','jobs','flat']);save()}go(places.indexOf(at(S.gig)))}
-function gig(i){if(once('gig'+i)||S.energy<12)return notify('歇会再来');mark('gig'+i);save();timing(['萃取咖啡','按下快门','装好货箱'][i],ok=>{let n=[58,70,65][i]+(ok?36:0)+(i===1&&S.bond[2]===3?25:0);creditDay();gain(n,'零工');S.skill[[3,1,2][i]]++;advance(90,-12);modal('结工钱','<p>'+(ok?'手脚麻利，另加 36 元。':'活干完了，下次再快一点。')+'</p><h2>+'+cash(n)+'</h2>')})}
+function gig(i){if(once('gig'+i)||S.energy<12)return notify('歇会再来');mark('gig'+i);save();timing(['萃取咖啡','按下快门','装好货箱'][i],ok=>{let n=[58,70,65][i]+(ok?36:0)+(i===1&&S.bond[2]===3?25:0)+tapeBonus(i);let recorded=tapeWork(['咖啡小时工','街拍','集市帮工'][i],['瓷杯碰碟','快门连响','封箱胶带'][i]);creditDay();gain(n,'零工');S.skill[[3,1,2][i]]++;advance(90,-12);modal('结工钱','<p>'+(ok?'手脚麻利，另加 36 元。':'活干完了，下次再快一点。')+'</p><h2>+'+cash(n)+'</h2>'+(tapeBonus(i)?'<small>含老朋友加单 ¥'+tapeBonus(i)+'</small>':'')+recorded)})}
 function timing(name,done){
  let left=16+Math.floor(Math.random()*51),pos=0
  modal(name,'<p>指针进入绿区时按下按钮，争取额外奖金。</p><div class="track"><b style="left:'+left+'%;width:23%"></b><i id="needle"></i></div><button class="primary" id="hit">就是现在</button>',true)
@@ -161,9 +172,9 @@ function onsite(i,interview){
  else{
  let late=S.t>j[3]*60;mark('work');advance(Math.max(0,j[3]*60-S.t)+j[4]*60,S.items.includes(0)?-20:-25,0,-7)
  practice(i,ok=>{let old=salary(),n=recordPay(i,ok,late),bonus=ok&&!late&&S.mood>=15?1:0
- S.shift++;S.score+=bonus;S.skill[j[6]]++;
+ let recorded=tapeWork(j[0],shiftSounds[i]);S.shift++;S.score+=bonus;S.skill[j[6]]++;
  advance(0,0,0,ok?9:-3)
- back(i,(rates[i]?'月底待发 · +':'日结到账 · +')+cash(Math.round(n)),j[10]+(ok?'顺利，奖金 ¥40。':'有点小失误。')+(late?'迟到扣了 ¥35。':'')+(bonus?'收到好评。':'')+(salary()>old?'升职了！后续工资提高 35%':''))
+ back(i,(rates[i]?'月底待发 · +':'日结到账 · +')+cash(Math.round(n)),j[10]+(ok?'顺利，奖金 ¥40。':'有点小失误。')+(late?'迟到扣了 ¥35。':'')+(bonus?'收到好评。':'')+(salary()>old?'升职了！后续工资提高 35%':'')+recorded)
  })
  }
 }
@@ -186,7 +197,7 @@ function drive(e){
 }
 $('stick').onpointerdown=e=>{path=[];drag=e.pointerId;e.currentTarget.setPointerCapture(drag);let r=e.currentTarget.getBoundingClientRect();origin={x:r.left+r.width/2,y:r.top+r.height/2};drive(e)}
 $('stick').onpointermove=drive;$('stick').onlostpointercapture=release
-onkeydown=e=>{if(panel.open||!active||ride||indoors)return;if(aerial){if(e.code==="KeyM")leaveMap();return};if(playerKeys.has(e.code)){path=[];keys[e.code]=true;e.preventDefault()}if(e.code==='KeyE'&&near>=0)visit(near);if(e.code==='KeyM')mapUI()}
+onkeydown=e=>{if(panel.open||!active||ride||indoors)return;if(aerial){if(e.code==="KeyM")leaveMap();return};if(playerKeys.has(e.code)){path=[];keys[e.code]=true;e.preventDefault()}if(e.code==='KeyE'&&near>=0)visit(near);else if(e.code==='KeyE'&&encounter)streetChat();if(e.code==='KeyM')mapUI()}
 onkeyup=e=>delete keys[e.code];onblur=()=>{keys={};release();save()}
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
 renderer.domElement.onpointerdown=e=>{
@@ -205,30 +216,32 @@ renderer.domElement.onpointerdown=e=>{
 }
 for(let [i,p] of places.entries()){let el=document.createElement('button');el.className='mark';el.innerText=p.name;el.hidden=true;el.onclick=()=>go(i);$('markers').append(el);p.el=el}
 function walk(dt,t){
- let g=hero.position,dx=stick[0]+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),dz=stick[1]+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
+ let g=hero.position,oldX=g.x,oldZ=g.z,dx=stick[0]+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),dz=stick[1]+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
  let step=dt*(path.length?4.8:2.95)
- if(path.length){let [x,z,id]=path[0];dx=x-g.x;dz=z-g.z
- if(Math.hypot(dx,dz)<Math.max(.09,step)){g.x=x;g.z=z;path.shift();if(id!=null)visit(id);dx=dz=0}}
+ if(path.length){let [x,z,id,appointment]=path[0];dx=x-g.x;dz=z-g.z
+ if(Math.hypot(dx,dz)<Math.max(.09,step)){g.x=x;g.z=z;path.shift();if(appointment!=null)loveArrival(appointment);else if(id!=null)visit(id);dx=dz=0}}
  let d=Math.hypot(dx,dz);if(d>0){
  let allowed=(x,z)=>S.loc?canStand(x,z):Math.abs(x)<3.64||z>=1||z<=-5
  let a=clamp(g.x+dx/d*step,S.loc?-54:-41,S.loc?54:41),b=clamp(g.z+dz/d*step,S.loc?-30:-12.6,S.loc?30:21)
  if(allowed(a,b)){g.x=a;g.z=b}else{if(allowed(a,g.z))g.x=a;if(allowed(g.x,b))g.z=b}
  }
  stride(hero,dx,dz,t)
+ if(!panel.open&&(oldX!==g.x||oldZ!==g.z))meetOnFoot(g.x-oldX,g.z-oldZ)
  minute+=dt
  if(minute>=1.7){minute=0;advance(1)}
  if(!panel.open&&!path.length&&S.t>=1440){S.t=1439;if(S.loc===homeHub())return homeIn();if(S.houseId<0)overnight();else modal("夜深了",opt("返回住处",house()[0],"goHome()")+opt("就近过夜","住青旅或在通宵休息区休息","overnight()"))}
 }
 function labels(){
  let j=-1,best=2.1,g=hero.position,project=new T.Vector3()
- let list=S.loc?stops:places
+ let list=S.loc?stops:places,q=S.tape.quiet?null:tapeTarget()
  for(let [i,p] of list.entries()){
+ let target=q&&q[0]===S.loc&&q[1]===i
  let d=Math.hypot(g.x-p.x,g.z-p.z)
  if(d<best){best=d;j=i}
  let v=project.set(p.x,S.loc?(p.key==="seat"?.9:1.86):2.95,p.z).project(camera),el=p.el
  let x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2
- el.hidden=panel.open||x<52||x>innerWidth-52||y<(innerWidth<740?145:96)||y>innerHeight-105||(S.loc?d>20:i<6||d>15||g.z>1&&p.z<0&&Math.abs(p.x)>4)
- if(!el.hidden){el.classList.toggle('on',d<2.1);el.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px)'}
+ el.hidden=panel.open||x<52||x>innerWidth-52||y<(innerWidth<740?145:96)||y>innerHeight-105||(S.loc?d>20:i<6&&!target||d>15||g.z>1&&p.z<0&&Math.abs(p.x)>4)
+ if(!el.hidden){el.classList.toggle('taskMark',!!target);el.classList.toggle('on',d<2.1);el.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px)'}
  }
  if(near!==j){near=j;$('use').innerHTML=j<0?'':btn('E　'+list[j].name,'visit('+j+')','primary')}
 }
@@ -252,6 +265,7 @@ function frame(now){
  }
  if(active&&!panel.open)walk(dt,t)
  cityFrame(dt,t,active)
+ if(active)streetBubble()
  if(active&&(changed||frame.hx!==hero.position.x||frame.hz!==hero.position.z)){
   labels();frame.hx=hero.position.x;frame.hz=hero.position.z
  }

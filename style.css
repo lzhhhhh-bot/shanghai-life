@@ -33,3 +33,16 @@ dialog{width:min(460px,93vw);max-height:86dvh;overscroll-behavior:contain;border
 @media(max-height:540px){#area{top:96px}}
 
 #looks,.dishTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#looks button,.dishTabs button{font-size:13px;padding:8px 3px}
+
+#goal{text-align:left;font-weight:400;line-height:1.45}
+#chatter{position:fixed;left:0;top:0;background:#ffca69;border:2px solid #fff5ce;color:#522d18;z-index:2;padding:8px 11px;font-size:13px;box-shadow:0 3px 11px #502a1447;max-width:200px}
+#chatter:after{content:'';position:absolute;bottom:-8px;left:48%;border:7px solid transparent;border-bottom:0;border-top-color:#ffca69}
+.mark.taskMark{background:#08635a;border-color:#ffe69c;z-index:1}.taskMark:before{content:"♪ ";color:#ffde82}
+.stub{border-radius:10px;border-left:6px solid #ec7045;color:#d5ebdb;background:linear-gradient(120deg,#103d3d,#21675e);font-size:13px;padding:14px 16px;margin:12px 0;line-height:1.6}
+.stub b{display:block;color:#fff1b6;font-size:18px;margin:3px 0 6px;border-bottom:1px dashed #f5efe377;padding-bottom:6px}
+@media(max-width:740px) and (min-height:541px){#goal{top:92px;max-width:calc(100% - 18px);font-size:12px;padding:5px 10px}#area{top:144px}}
+
+.portrait{width:66px;height:66px;float:right;object-fit:cover;border-radius:18px;margin:0 0 6px 9px}
+.opt .portrait{height:46px;width:46px;float:left;margin:0 10px 0 0;border-radius:13px}
+.stub:has(.portrait){display:flow-root}.stub b{font-size:16px}
+@media(max-width:410px){.stub b{font-size:15px}.stub:has(.portrait) b{font-size:14px}}
