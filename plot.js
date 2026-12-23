@@ -71,9 +71,13 @@ function toggleTape(){S.tape.quiet=!S.tape.quiet;hud();save();closeBox()}
 function tapeMorning(){
  let t=S.tape
  if(t.part!==5||S.day<=t.wait)return ''
- t.morning??=S.houseId>=0?'你在'+house()[0]+'第一次听这段录音。隔壁也跟着敲了三下墙。':S.energy>50?'青旅上铺探出个头：“谁敲门啊？”':'休息区的保洁员叫醒了你，手机里有一段五秒的录音。'
+ tapeMessage()
  save()
  return t.quiet?'':opt('阿昆 · 一条新语音','“你替我放给我妹听听。”','tapeUI()')
+}
+function tapeMessage(){
+ let t=S.tape
+ t.morning??=S.houseId>=0?'你在'+house()[0]+'第一次听这段录音。隔壁也跟着敲了三下墙。':S.energy>50?'青旅上铺探出个头：“谁敲门啊？”':'休息区的保洁员叫醒了你，手机里有一段五秒的录音。'
 }
 function tapeVenue(expo){
  let t=S.tape

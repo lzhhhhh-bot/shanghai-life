@@ -54,3 +54,16 @@ dialog{width:min(460px,93vw);max-height:86dvh;overscroll-behavior:contain;border
 #clockBtn{background:transparent;padding:4px 0;line-height:1.3;white-space:nowrap}
 #clockBtn span{background:#d6ebdc;color:#105e50;border-radius:6px;padding:2px 6px;margin-left:3px}
 #funds{overflow-wrap:anywhere}#levels{margin-top:2px}
+#calendarBtn{font-size:12px;padding:5px 9px;color:#fff;background:#176e67;border-radius:9px}
+#stats>.row:first-child{gap:6px}
+.period,.weekStrip{display:grid;gap:5px;margin:10px 0}
+.period{grid-auto-flow:column;grid-auto-columns:1fr}
+.period button{padding:10px 4px;font-size:14px}
+.weekStrip{grid-template-columns:repeat(7,1fr)}
+.weekStrip div{padding:4px 1px;border-radius:8px;text-align:center;font-weight:bold;font-variant-numeric:tabular-nums}
+.weekStrip b{display:block;font-size:11px}
+.shiftDay{background:#d7eae0;color:#146451}
+.freeDay{background:#f7e5cb;color:#934729}
+dialog summary{cursor:pointer;font-size:13px;font-weight:bold;color:#1a6259;padding:9px 0}
+@media(max-width:360px){#clockBtn{font-size:11px}#calendarBtn{padding:5px 7px}#stats{padding:8px}}
+@media(max-height:540px){#stats{min-width:0;font-size:12px;padding:8px 10px}#clockBtn{font-size:11px}}

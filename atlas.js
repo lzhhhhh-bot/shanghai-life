@@ -165,7 +165,7 @@ function depart(n,k,done){
  if(S.loc===n){if(done)done();return}
  let o=optionsTo(n)[k];if(o[1]&&o[1]>S.money)return
  mapUI();let r=course(S.loc,n,k),d=lengthOf(r)
- ride={r,d,n,k,done,o,elapsed:0,total:3.2+Math.min(7,d*.14)}
+ ride={r,d,n,k,done,o,elapsed:0,total:(3.2+Math.min(7,d*.14))/Math.min(3,S.clockRate)}
  span=clamp(d*.92,3.8,29)
  trail=strip(r,0xfff1cc,span*.016,5);passed=strip(r,k?0xfc5a2d:0x006bb4,span*.01,6)
  $('nav').hidden=$('pins').hidden=true

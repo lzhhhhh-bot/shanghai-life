@@ -136,7 +136,7 @@ function buildRoom(){
  let first=scene.children.length;flush()
  for(let m of scene.children.slice(first)){m.userData.baked=true;room.add(m)}
  roomHero=hero.clone();roomHero.position.set(shared?-.68:-.56,.06,.22);roomHero.rotation.y=.48;room.add(roomHero);familyModels();$('homeFamily').hidden=!S.family&&S.love.partner===null
- $('housePins').innerHTML=[['睡觉',bedX,1,-.75,'sleepIn()'],['做饭',1.25,1.3,-2,'eatery()'],...(has(3)?[['午休',2.63,1,.91,'nap()']]:[]),...(has(6)?[['读书',-3-wing,2.1,1.79,'readBook()']]:[])].map(([n,x,y,z,f])=>'<button data-v="'+[x,y,z]+'" onclick="'+f+'">'+n+'</button>').join('')
+ $('housePins').innerHTML=[['睡觉 · 日程',bedX,1,-.75,'weekPlan()'],['做饭',1.25,1.3,-2,'eatery()'],...(has(3)?[['午休',2.63,1,.91,'nap()']]:[]),...(has(6)?[['读书',-3-wing,2.1,1.79,'readBook()']]:[])].map(([n,x,y,z,f])=>'<button data-v="'+[x,y,z]+'" onclick="'+f+'">'+n+'</button>').join('')
 }
 function roomFrame(t){
  let w=Math.max(room.userData.span,(house()[6]==='river'?12:10)*innerWidth/innerHeight),h=w*innerHeight/innerWidth

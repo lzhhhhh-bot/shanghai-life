@@ -32,7 +32,7 @@ function housingText(){
 }
 function overnight(){
  modal('今晚住哪儿','<p>当前在'+hubs[S.loc].name+'附近。临时住一晚，明天可换地方。</p>'+
- opt('住青旅床位','¥48 / 晚 · 明早精力 75','lodge(true)',S.money<48)+
+ opt('安排接下来一周','零工或上班 · 预览住宿和收支','weekPlan()')+opt('住青旅床位','¥48 / 晚 · 明早精力 75','lodge(true)',S.money<48)+
  opt('在通宵休息区凑合一晚','免费 · 明早精力 46，心情 −8','lodge(false)')+
  opt('看看长租房','合租次卧、独立公寓和整租','homesUI(false)'))
 }
@@ -40,14 +40,14 @@ function lodge(paid){
  if(paid&&!pay(48,'青旅床位'))return
  sleepIn(paid?'hostel':'rest')
 }
-function renewRent(){
+function renewRent(preview=false){
  if(!S.rent||S.owner||S.rentDay>S.day)return ''
  if(S.money>=S.rent){
   gain(-S.rent,'月租 · '+house()[0]);S.rentDay=nextMonth(S.day);S.paid++
   return '续租一个月，已付 '+cash(S.rent)+'。'
  }
  S.home=null;S.houseId=-1;S.rent=0;S.rentDay=0
- if(indoors)homeOut()
+ if(!preview&&indoors)homeOut()
  return '余额不足，租约到期未续，家具已收好。'
 }
 

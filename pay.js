@@ -20,7 +20,7 @@ function creditDay(){
  S.lastCredit=S.day;S.daysWorked++
 }
 function accrue(){
- if(S.job<0&&!once('gig0')&&!once('gig1')&&!once('gig2')&&!once('ran'))return
+ if(S.job<0&&!once('gig0')&&!once('gig1')&&!once('gig2')&&!once('ran')&&!once('tempShift'))return
  S.service++
  S.firstWork??=S.day
  let first=dateOf(S.firstWork),end=dateOf(S.firstWork+S.service)
@@ -43,7 +43,7 @@ function recordPay(i,ok,late){
  let pay=salary()+(ok?40:0)-(late?35:0)
  creditDay()
  if(rates[i])S.due+=pay
- else gain(pay,jobs[i][0]+'日结')
+ else {pay=Math.round(pay);gain(pay,jobs[i][0]+'日结')}
  return pay
 }
 function payroll(){return '<div class="ticket">'+dateLabel(S.day)+'　工作经验 '+historyText(S.exp)+'<br>本月待发 '+cash(Math.round(S.due))+' · 月末睡觉时结算<br><small>月薪按当月周一至周五天数折算，周末出勤另算一天，换岗保留待发金额。在职按自然日累计，待业期间零工按实际工作日累计。</small></div>'}
