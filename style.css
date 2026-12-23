@@ -6,3 +6,24 @@ dialog{width:min(460px,93vw);max-height:86dvh;overscroll-behavior:contain;border
 @media(min-width:900px){#stick{opacity:.64}}
 @media(max-width:740px){#splash{background:linear-gradient(#fff6dfc9,#ffedca55 32%,transparent 60%,#10333150)}.intro{left:7%;top:8%;transform:none}h1{font-size:clamp(62px,18vw,108px);margin:24px 0}.intro p{font-size:14px;letter-spacing:1px}.eyebrow{font-size:10px;letter-spacing:1px}.buttons{position:fixed;bottom:14%;left:7%}footer b{color:white}#stats{min-width:0;left:9px;right:9px;top:9px;padding:8px 12px;font-size:13px}#goal{top:97px;left:9px;right:auto;padding:8px 13px;font-size:12px;max-width:85%}#goal strong{display:inline;margin-right:5px}#goal small{display:inline}#tools{bottom:14px;right:10px;max-width:175px;flex-wrap:wrap;justify-content:end}#tools button{padding:9px 10px;font-size:13px}#stick{bottom:18px;left:15px;width:100px;height:100px}#use{bottom:146px}.mark{font-size:11px;padding:6px 9px}dialog{padding:17px}}
 @media(max-height:540px){h1{font-size:74px;margin:13px 0}.intro{top:8%;transform:none}.buttons{margin-top:15px;position:static}footer b,.eyebrow{display:none}footer{justify-content:end}.intro p{font-size:12px}#use{bottom:60px}#goal{max-width:40%;top:9px;left:auto;right:8px}#stats{max-width:49%}#tools{max-width:220px}}
+
+[hidden]{display:none!important}.cv,.top{display:flex;align-items:center;justify-content:space-between}.cv{margin-top:14px;font-size:14px}.cv strong{color:#ac432d}
+#atlas{position:fixed;inset:0;overflow:hidden;touch-action:none}
+.top,.zoom,#route,#scale,.pin{position:absolute}
+.top{left:12px;top:max(12px,env(safe-area-inset-top));gap:5px}
+#atlas button{box-shadow:0 3px 9px #17333122;font-size:14px;padding:10px 12px}
+.zoom{right:10px;top:78px;display:grid;gap:6px}
+#route{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94%,410px);border-radius:20px;padding:15px 18px;background:#fffbefed;box-shadow:0 7px 28px #163e4633}
+#route small{display:block;margin:5px 0 8px}#route button{margin-right:7px}#route progress{width:100%;accent-color:#137a71}
+#atlas .pin{font-size:12px;border-radius:7px;transform:translate(-50%,-118%);white-space:nowrap;padding:6px;background:#fff9eae8}
+#atlas .here{background:#d94625;color:white}#atlas .chosen{background:#104447;color:white}
+#scale{bottom:158px;left:12px;text-align:center;font-size:12px;font-weight:bold;border-bottom:3px solid #123f41;white-space:nowrap;text-shadow:0 1px 3px white}
+#cv small{text-align:center}#note{z-index:10}
+
+#interior{position:fixed;inset:0;color:#fff6da}
+#houseInfo,#homeMenu{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;font-size:14px}
+#houseInfo{top:4%;background:#13292bd9;padding:12px 19px;border-radius:14px;line-height:1.75;text-align:center}
+#homeMenu{bottom:5%;display:flex;gap:9px}
+#interior button:not(.primary){color:#123f41}
+#housePins button{position:absolute;transform:translate(-50%,-100%);border-radius:18px;box-shadow:0 4px 10px #16181b36;padding:7px 13px;font-size:13px}
+@media(max-width:450px){#houseInfo{font-size:12px}#housePins button{font-size:11px;padding:6px 8px}}
