@@ -41,7 +41,7 @@ function swapStreet(id){
  streetParts=[];streetId=id
  for(let m of originalStreet)m.visible=!id
  renderer.shadowMap.needsUpdate=true
- if(!id)return
+ if(!id){resetPeople();return}
  const first=scene.children.length,oldSeed=seed
  try{seed=id*9959;buildDistrict(id);flush();streetParts=scene.children.slice(first)}
  finally{seed=oldSeed}
@@ -51,34 +51,54 @@ function buildDistrict(id){
  const old=type==='old',port=type==='port',factory=port||type==='works'||type==='air'
  const waterSide=['port','marsh','beach','tower','old'].includes(type)
  const accent=old?'#873425':factory?'#294658':pick(['#166762','#285178','#983f33','#344358'])
- const stone=pick([0xe1d4bd,0xdad9cf,0xdfc8ac]),b=box,c=cyl
+ const woodTint=0x875037
+ const [pts,road,trail]=precincts[id]
+ blocksPlan=Array.from({length:8},(_,i)=>pts.slice(i*2,i*2+2))
+ trafficLine=road;occluders=[];streetObstacles=[]
+ const green=['park','marsh','campus','tech'].includes(type),stone=old?0xb5b1a4:green?0xd0c8ad:0xd3cdbe,b=box,c=cyl
  const text=(n,x,y,z,w,h,col=accent)=>sign(n,x,y,z,w,h,col,'#fff4d9')
- b(0x90aa74,0,-.41,-18,170,.55,140)
- b(0x59656a,0,-.079,7,144,.14,6.6)
- for(let i=-25;i<=25;i++)b(0xf4dfae,i*2.6,.002,7,1.36,.012,.082)
- for(let x of [-22,0,22])for(let j=0;j<10;j++)b(0xefece1,x,.003,4.22+j*.62,2.5,.014,.27)
- for(let z of [3.63,10.38])for(let i=-46;i<=46;i++)b(0xddd8c8,i,.018,z,.984,.1,.2)
- b(stone,0,-.088,15,120,.2,9)
- b(0xbeb9ad,0,-.14,-8.4,130,.24,24)
- for(let x=-35;x<=35;x++)for(let j=0;j<15;j++)
-  b(pick([stone,stone,stone,0xd4cec2,0xd8d3c9]),x,.002,-10.94+j,.988,.041,.987)
- for(let j of [-1,1]){
-  for(let x of [5,14,23,32]){
-   tree(x*j,-12,1.27+rnd()*.69);lamp(j*x,-10.86)
-   b(0x8e9189,x*j,.28,-11.81,2.22,.58,1.42)
-   for(let k=-3;k<=3;k++)piece(leaf,k%2?0x497e52:0x77a65a,x*j+k*.3,.62,-11.52,.54,.59,.76)
+ b(type==='beach'?0xe6cb99:green?0x96b872:stone,0,-.175,-16,192,.3,154)
+ if(!green&&type!=='beach'){
+  for(let i=-35;i<=35;i++)b(0xaba899,i*1.7,-.021,0,.018,.012,74)
+  for(let i=-44;i<=44;i++)b(0xaba899,0,-.02,i*.88,123,.011,.018)
+ }
+ const paved=old?0x928f8a:type==='marsh'?0xb88758:0xe3d5bb
+ polyline(trail,5.4,.001,paved)
+ for(let [x,z] of blocksPlan){
+  const [u,v]=trail.reduce((best,val,k)=>k%2||Math.hypot(best[0]-x,best[1]-z)<Math.hypot(val-x,trail[k+1]-z)?best:[val,trail[k+1]],[1000,1000])
+  segment(x,z,u,v,3.4,-.004,paved)
+  b(paved,x,.003,z,10,.028,3.1)
+ }
+ if(road.length){
+  polyline(road,10,.019,0xe6e3ce);polyline(road,8.7,.039,0x535d64)
+  for(let i=2;i<road.length;i+=2){
+   let [x,z,u,v]=road.slice(i-2,i+2),a=Math.atan2(z-v,u-x)
+   for(let d=0;d<Math.hypot(u-x,v-z);d+=2.8)b(0xffdf90,x+d*Math.cos(a),.058,z-d*Math.sin(a),1.45,.009,.092,a)
+   if(u-x>12)for(let k=-5;k<=5;k++)b(0xf5efdf,(x+u)/2+k*.71*Math.sin(a),.06,(z+v)/2+k*.71*Math.cos(a),2.3,.01,.36,a)
   }
-  for(let i=1;i<6;i++)tree(j*(i*5.8+1),14,1.4)
-  for(let i=1;i<4;i++)lamp(j*(i*9.5-5.4),3.6)
  }
- for(let x of [-2.5,2.5]){
-  for(let i=0;i<5;i++)b(0x946542,x,.47,-11.1+i*.115,2,.084,.095)
-  for(let j of [-1,1])b(ink,x+.77*j,.25,-10.86,.095,.48,.52)
-  for(let i=0;i<3;i++)b(0xa2754b,x,.66+.135*i,-11.15,2,.11,.1)
+ if(hasCanal(id)){
+  b(type==='marsh'?0x669ca2:0x4a989c,0,.043,11,154,.04,7.45)
+  for(let k=0;k<370;k++)b(0x8ebfbc,rnd()*115-57,.071,7.6+rnd()*6.8,.2+rnd(),.01,.041)
+  for(let z of [7.2,14.8])for(let x=-56;x<56;x+=2)if(bridges(id).every(u=>Math.abs(x-u)>3)){
+   b(0x928778,x,.135,z,2,.22,.35)
+   if(type==='marsh'){for(let k=0;k<6;k++)b(0xb59552,x+rnd(),.42,z,.047,.65+rnd(),.045,0,rnd()*.4);continue}
+   b(old?0x84513a:ink,x,.57,z,.115,.94,.11)
+   for(let y of [.44,.97])b(old?0x97462c:cream,x,y,z,2.06,.087,.085)
+  }
+  for(let u of bridges(id)){
+   for(let k=-11;k<=11;k++)b(old?0xd8ceba:0xb98a59,u,.083,11+k*.36,4.6,.093,.35)
+   for(let side of [-1,1])for(let k=-4;k<=4;k++){
+    let h=old?1.22-.034*k*k:.77
+    b(old?0x8c3828:woodTint,u+side*2.21,h/2,11+k,.133,h,.14)
+    b(old?0xb44728:woodTint,u+side*2.21,h,11+k,.17,.13,1.04,0,0,null,old?.068*k:0)
+   }
+  }
  }
- // Separate entry bays for workplaces, neighbourhood shops and housing.
- function frontage(x,title,col,floors,w=8.55){
-  let h=4.45+floors*3.16,z=-11.64,wall=old?0xf7edda:factory?0x9cabb0:modern?0x869ea3:pick([0xb66649,0xcb9474,0xe0bc92])
+ // Offices and shops each have their own occlusion group and collision footprint.
+
+ function frontage(x,title,col,floors,w=8.55,z=-11.64){
+  let h=4.45+floors*3.16,wall=old?0xf7edda:factory?0x9cabb0:modern?0x869ea3:pick([0xb66649,0xcb9474,0xe0bc92])
   b(wall,x,h/2,z-4.1,w,h,8.2)
   for(let i=0;i<floors;i++){
    let y=5.95+i*3.16
@@ -90,6 +110,16 @@ function buildDistrict(id){
     b(ink,u,y+.49,z+.213,w/5-.13,.054,.05)
     if(old||!modern)b(old?0x573329:cream,u,y,z+.21,.058,2.22,.056)
    }
+  }
+  for(let side of [-1,1]){
+   const u=x+side*w*.5
+   for(let level=0;level<floors;level++)for(let off of [-1.6,-4,-6.4]){
+    let y=5.94+level*3.16
+    b(cream,u,y,z+off,.15,1.94,1.54)
+    b(glass,u+side*.092,y,z+off,.06,1.77,1.37)
+    b(ink,u+side*.135,y+.32,z+off,.062,.075,1.41)
+   }
+   b(ink,u,1.51,z-4,.15,2.74,1.95)
   }
   if(old){
    for(let j of [-1,1])b(0x344048,x,h+.69,z-4.1+j*2.32,w+.53,.31,5.13,0,0,null,j*.32)
@@ -107,19 +137,62 @@ function buildDistrict(id){
   for(let j of [-1,1])b(goldColor,x+j*.2,1.13,z+.29,.039,.48,.12)
  }
  const goldColor=0xf6be5d
- for(let j of [-1,1]){
-  frontage(j*9.5,j<0?hubs[id].name:shopName,j<0?accent:'#a34c31',old?1:modern?3+id%3:2)
-  frontage(j*18.5,j<0?'邻里便利店':name+'公寓',j<0?'#18715a':'#343f52',old?1:2+id%3)
-  frontage(j*27.5,j<0?'小笼生煎':'鲜花铺','#6f503e',old?1:2)
-  for(let x=34;x<70;x+=7)if(!waterSide)tower(j*x,-20-rnd()*7,5+rnd()*16,6,0xb4afa0)
+ for(let i of [0,1,2,3,5,6]){
+  let [x,z]=blocksPlan[i],w=i===0?10:i===3?9:7.6
+  let title=[hubs[id].name,shopName,'邻里便利店',name+'公寓','',localEats[id][0],'鲜花铺'][i]
+  let palette=[accent,'#96452f','#17755e','#364757',null,'#a0392b','#834862']
+  let floors=old?1:i===3?4:i===0?modern?5:2:factory||green?1:2
+  bundle(x,z-5.6,w+1,9,()=>{
+   frontage(x,title,palette[i],floors,w,z-1.6)
+   if(i===1||i===5||i===6){
+    for(let k=-6;k<=6;k++)b(k%2?palette[i]:cream,x+k*w/13,2.76,z-.82,w/13,.15,1.45,0,0,null,.24)
+    for(let side of [-1,1]){b(0x895831,x+side*2.65,.34,z-.44,.59,.64,.59)
+     for(let q=0;q<8;q++)piece(leaf,i===6?pick([0xf0a954,0xe85450,0xef9480]):0x40764e,x+side*2.65+rnd()*.48-.24,.75+rnd()*.35,z-.5+rnd()*.32,.29,.29,.22)}
+   }
+  })
+  obstacle(x,z-5.6,w,8)
  }
- if(waterSide){
-  b(0x51a6af,0,-.098,-35,130,.052,36)
-  for(let i=0;i<260;i++)b(0xbce5dc,rnd()*96-48,-.06,-18-rnd()*33,.4+rnd()*1.65,.022,.07)
-  for(let i=-5;i<=5;i++)c(ink,i,.5,-15,.07,1,.07)
-  b(cream,0,1.04,-15,11,.095,.108)
+ let [sx,sz]=blocksPlan[4]
+ for(let k=0;k<4;k++)b(woodTint,sx,.55,sz-1.2+k*.12,2.4,.11,.113)
+ for(let j of [-1,1])b(ink,sx+j*.92,.31,sz-1,.14,.6,.52)
+ b(woodTint,sx,.92,sz-1.22,2.4,.29,.08)
+ obstacle(sx,sz-1,2.4,.47)
+ let [tx,tz]=blocksPlan[7]
+ bundle(tx,tz-1.4,5,1.2,()=>{
+  for(let j of [-1,1])c(ink,tx+j*2,1.32,tz-1.3,.097,2.64,.1)
+  b(0x286664,tx,2.77,tz-1.33,4.52,.16,1.22)
+  text(name+'站',tx,2.27,tz-1.19,3.98,.62,'#1c6158')
+ })
+ for(let side of [-1,1]){
+  for(let k=0;k<10;k++){
+   if(!green&&!waterSide)tower(side*(62+rnd()*3),k*8-40,5+rnd()*(modern?31:9),6.85,modern?0x7a94a6:0xc39072)
+   else tree(side*(57+rnd()*3),k*8-40,1.5+rnd())
+  }
  }
- if(type==='egg'){
+ // Avoid entrances, bridge ramps and traffic lanes when planting.
+ const clear=(x,z)=>canStand(x,z)&&(!hasCanal(id)||Math.abs(z-11)>5)&&blocksPlan.every(([a,b])=>Math.hypot(x-a,z-b)>4)&&!road.some((v,i)=>i%2===0&&i>=2&&x>=road[i-2]&&x<=v&&Math.abs(z-road[i-1]-(x-road[i-2])*(road[i+1]-road[i-1])/(v-road[i-2]))<5.45)
+ for(let n=0;n<(green?123:66);n++){
+  let x=Math.round(rnd()*106-53),z=Math.round(rnd()*58-29)
+  if(!clear(x,z)||Math.abs(x)<8&&z<12)continue
+  if(id===18){piece(tip,pick([0xff8052,0xe5cb61,0x419ea6]),x,2,z,2.2,.62,2.2);c(woodTint,x,1,z,.06,2,.06);continue}
+  if(n%4===0){lamp(x,z);continue}
+  bundle(x,z,3,3,()=>{
+   if(id===19||id===28){c(woodTint,x,1.38,z,.21,2.7,.22);for(let k=0;k<14;k++)piece(leaf,pick([0xdb7d84,0xfbb6bb,0xffddca]),x+rnd()*2-1,2.8+rnd(),z+rnd()*2-1,1.38,1.25,1.38)}
+   else tree(x,z,1.12+rnd()*.74)
+   b(green?0x819d52:0x938777,x,.063,z,1.35,.16,1.35)
+  })
+  obstacle(x,z,.44,.44)
+ }
+
+
+ flush();let far=scene.children.length
+  if(waterSide){
+  b(0x51a6af,0,.021,-35,130,.052,36)
+  for(let i=0;i<260;i++)b(0xbce5dc,rnd()*96-48,.057,-18-rnd()*33,.4+rnd()*1.65,.022,.07)
+  for(let i=-56;i<=56;i+=2)c(ink,i,.5,-15,.07,1,.07)
+  b(cream,0,1.04,-15,114,.095,.108)
+ }
+ if([7,9,14,21,25].includes(id)){}else if(type==='egg'){
   // The illuminated oval around the elevated roadway at Wujiaochang.
   b(0x737678,0,5.74,-26,105,1.3,7)
   for(let j of [-1,1]){
@@ -170,19 +243,28 @@ function buildDistrict(id){
   }
  }
  if(!['marsh','beach'].includes(type))for(let j=-10;j<=10;j++)tower(j*7.7,-56-rnd()*12,(modern?16:4)+rnd()*(modern?24:10),5+rnd()*2,pick([0x6b8797,0x9aabae,0x708d91]))
- // Roadside stop, set back from the camera's walking corridor.
- for(let j of [-1,1])c(ink,j*2.1,1.35,14.2,.09,2.7,.09)
- b(0x236154,0,2.73,14.2,4.6,.15,1.11)
- text(name+'站',0,2.32,14.3,3.96,.62,'#1c6158')
-}
 
+ flush();for(let part of scene.children.slice(far))part.position.z-=17
+ for(let side of [-1,1]){
+  for(let j=0;j<5;j++){
+   let x=side*(16+j*9),z=-33.4
+   if(old||id===1||id===3||id===23||id===27){
+    frontage(x,['弄堂茶馆','南货铺','书局','布庄','小吃店'][j],old?'#653525':'#334d49',old?1:2,8.94,z)
+   }else if(!waterSide&&!green&&id!==7&&id!==21){
+    tower(x,z-6,7+(id*3+j*5)%14,8.65,pick([0x839fa8,0xae9881,0x7399a4]))
+   }
+   if(id!==21)tree(x+side*2.3,z+1.1,1.5)
+  }
+ }
+ landmark(id);seedRoutes()
+}
 // The active district has its own interaction list. Never replace places:
 // story destinations and delivery ids still belong to Chunfeng Lane.
 function streetView(arrived=false){
  const id=S.loc
  swapStreet(id)
  if(arrived){
-  hero.position.set(id?0:-8,.052,id?1.4:2.25)
+  hero.position.set(id?0:-8,.052,id?(hasCanal(id)?18:1.4):2.25)
   hero.rotation.y=0
  }
  path=[];keys={};release();near=-1;$('use').innerHTML=''
@@ -190,10 +272,10 @@ function streetView(arrived=false){
  for(let p of stops)p.el.remove()
  stops=[]
  if(id){
-  hero.position.z=clamp(hero.position.z,-9.9,11.8)
+  if(!canStand(hero.position.x,hero.position.z)){let [u,v]=worldCell(validCell(hero.position.x,hero.position.z));hero.position.set(u,.052,v)}
   const [name,,shopName]=districts[id]
   let points=[[-9.5,-9.4,hubs[id].name,'job'],[9.5,-9.4,shopName,'event'],[-18.5,-9.4,'邻里便利店','food'],[18.5,-9.4,name+'公寓','housing'],[0,-9,'广场长椅','seat'],[-27.5,-9.4,'小笼生煎','meal'],[27.5,-9.4,'鲜花铺','flower'],[0,10.9,name+'站','map']]
-  for(let [i,[x,z,title,key]] of points.entries()){
+  for(let [i,[,,title,key]] of points.entries()){let [x,z]=blocksPlan[i];if(i===5)title=localEats[id][0]
    let el=document.createElement('button');el.hidden=true;el.className='mark';el.innerText=title;el.onclick=()=>walkToStop(i)
    $('markers').append(el);stops.push({x,z,name:title,key,el})
   }
@@ -206,31 +288,29 @@ function streetGuide(){
  modal(districts[S.loc][0]+' · 步行',stops.map((p,i)=>opt(p.name,Math.ceil(Math.hypot(p.x-hero.position.x,p.z-hero.position.z))+' 米 · '+['面试或打卡','街区活动','买饭团','住房','歇脚','吃点热的','买花','换乘'][i],'walkToStop('+i+')')).join(''))
 }
 function walkToStop(i){
- closeBox();let {x,z}=stops[i];path=[[x,z,i]]
+ closeBox();let {x,z}=stops[i];planWalk(x,z,i)
 }
 function districtTap(){
- const f=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),11.4),new T.Vector3())
- if(f&&f.y>0&&f.y<8){
-  let i=stops.findIndex(p=>p.z<0&&Math.abs(p.x-f.x)<4.45)
-  if(i>=0)return walkToStop(i)
+ let best=Infinity,hit=-1
+ for(let [i,s] of stops.entries()){
+  if(s.key==='seat'||s.z>hero.position.z+1)continue
+  let p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),1.4-s.z),new T.Vector3())
+  if(p&&p.y>0&&p.y<5&&Math.abs(p.x-s.x)<3.8&&hero.position.z-s.z<best){hit=i;best=hero.position.z-s.z}
  }
+ if(hit>=0)return walkToStop(hit)
  const p=ray.ray.intersectPlane(plane,new T.Vector3())
  if(!p)return
  let i=stops.findIndex(s=>Math.hypot(s.x-p.x,s.z-p.z)<1.45)
  if(i>=0)return walkToStop(i)
- path=[[clamp(p.x,-28.5,28.5),clamp(p.z,-9.9,11.8)]]
+ planWalk(clamp(p.x,-54,54),clamp(p.z,-30,30))
 }
 function districtVisit(i){
  const p=stops[i];path=[]
- if(p.key==='job')return openPost(S.loc)
+ if(p.key==='meal'||p.key==='food')return eatery(p.key);if(p.key==='seat'||p.key==='event')return pastimes(p.key);if(p.key==='job')return openPost(S.loc)
  if(p.key==='map')return mapUI()
  if(p.key==='housing')return homeHub()===S.loc?homeIn():assetsUI()
- if(p.key==='event')return modal(p.name,opt(districts[S.loc][3],once('local'+S.loc)?'今天来过了':'40 分钟 · 心情 +16','enjoyLocal()',once('local'+S.loc)))
- const actions={food:['粢饭团','¥8 · 饱腹 +38','action(1)'],seat:['坐下来歇会儿','20 分钟 · 精力 +12','action(4)'],meal:['排骨年糕','¥29 · 饱腹 +75','action(2)'],flower:['带一束鲜花','¥16 · 心情 +12','flowers()']}
+ const actions={flower:['带一束鲜花','¥16 · 心情 +12','flowers()']}
  modal(p.name,opt(...actions[p.key]))
 }
 function flowers(){if(!pay(16,'花束'))return;advance(5,0,0,12);closeBox();notify('鲜花 · 心情 +12')}
-function enjoyLocal(){
- let k='local'+S.loc;if(once(k))return
- mark(k);advance(40,0,0,16);closeBox();notify(districts[S.loc][2]+' · 心情 +16')
-}
+function enjoyLocal(){let k='local'+S.loc;if(once(k))return;mark(k);advance(40,0,0,16);closeBox();notify(districts[S.loc][2]+' · 心情 +16')}

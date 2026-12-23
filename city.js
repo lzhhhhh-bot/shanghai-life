@@ -1,11 +1,12 @@
 const T=THREE,$=id=>document.getElementById(id),scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.1,185)
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+const smallGPU=matchMedia('(pointer: coarse)').matches||Math.min(innerWidth,innerHeight)<600
+const renderer=new T.WebGLRenderer({antialias:!smallGPU,powerPreference:'high-performance'})
 $('world').append(renderer.domElement)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
 scene.fog=new T.FogExp2(0xffeed1,.009)
 const hemi=new T.HemisphereLight(0xfff5df,0xb2acba,1.87),sun=new T.DirectionalLight(0xffe0af,2.3)
 sun.position.set(-27,48,20);sun.castShadow=true
-Object.assign(sun.shadow.camera,{top:36,bottom:-36,left:-42,right:42,near:.1,far:115});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0003;sun.shadow.normalBias=.024
+Object.assign(sun.shadow.camera,{top:36,bottom:-36,left:-42,right:42,near:.1,far:115});sun.shadow.mapSize.setScalar(smallGPU?1024:2048);sun.shadow.bias=-.0003;sun.shadow.normalBias=.024
 scene.add(hemi,sun)
 let seed=2357
 const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),pick=a=>a[Math.floor(rnd()*a.length)],clamp=(a,l,h)=>Math.max(l,Math.min(h,a))
@@ -28,8 +29,8 @@ let splitting=false,mid=[];function flush(){
 }
 function group(x=0,y=0,z=0){let g=new T.Group();g.position.set(x,y,z);scene.add(g);return g}
 function sign(label,x,y,z,w,h,bg,fg,rot=0,parent=scene){
- let can=document.createElement('canvas');can.width=768;can.height=Math.ceil(768*h/w)
- let c=can.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,768,can.height);c.fillStyle=fg;c.font='bold '+Math.floor(Math.min(675/label.length,can.height*.72))+'px Microsoft YaHei,sans-serif';c.textBaseline='middle';c.textAlign='center';c.fillText(label,384,can.height*.51)
+ let can=document.createElement('canvas');can.width=smallGPU?512:768;can.height=Math.ceil(can.width*h/w)
+ let c=can.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,can.width,can.height);c.fillStyle=fg;c.font='bold '+Math.floor(Math.min(can.width*.88/label.length,can.height*.72))+'px Microsoft YaHei,sans-serif';c.textBaseline='middle';c.textAlign='center';c.fillText(label,can.width/2,can.height*.51)
  let tex=new T.CanvasTexture(can);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.rotation.y=rot;m.position.set(x,y,z);parent.add(m);if(splitting)mid.push(m);return m
 }
@@ -120,7 +121,7 @@ function shop(x,z,n,name,key,wall,accent,side=1){
  for(let j=0;j<14;j++){let col=n===2||j%2?accent:0xece2cf
  box(col,x-3.38+j*.52,2.83,f+.43*side,.523,.13,1.12,0,0,null,side*.28);box(col,x-3.38+j*.52,2.61,f+.97*side,.523,.24,.08)}
  sign(name,x,3.36,f+.36*side,4.9,.78,accent,'#fff8db',side===1?0:Math.PI)
- 
+
  for(let t=0;t<h-.3;t+=.235)box(0x997157,x,t,f+.012*side,7.83,.009,.022)
  for(let j of [-1,1]){
   cyl(0x746962,x+3.79*j,h*.48,f+.11*side,.084,h*.96,.084)
@@ -191,15 +192,22 @@ flush()
 // Articulated figure in metres. Bake coloured facets once per rigid joint.
 const facet=new T.IcosahedronGeometry(1,1),rough=new T.IcosahedronGeometry(1,0),cut=new T.CylinderGeometry(.85,1,1,9,1),cloth=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.93})
 function human(x,z,coat,hair,style,skin=0xeeb28d){
- let g=group(x,.03,z),hat=style%3,pants=[0x243447,0x53434a,0x293840,0x79614d][style%4],shoe=0xede7d8
+ let g=group(x,.03,z),hat=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16][style]??2,pants=[0x243447,0x53434a,0x293840,0x79614d][style%4],shoe=0xede7d8
+ const backpack=[0,6,12,16].includes(hat),skirt=[1,4,6,9,12,15].includes(hat),smart=[2,3,5,14].includes(hat)
+ if([9,11,15].includes(hat))hair=0xaea59c
+ if(smart){pants=0x252938;shoe=0x472e27}
+ if(hat===7||hat===13)coat=hat===7?0xed7624:0xe1ae29
+ if(hat===10)coat=0x396477
  g.legs=[];g.arms=[]
+ g.scale.set([1,.89,1.03,.92,1.01,1.12,.88,1.08,1.2,.95,1.2,1.06,.84,1.09,1.06,1.14,.89][hat], [1,.95,1.04,1.01,.9,1.07,.91,.96,1,.92,1.02,.94,.86,1.06,1.02,.95,1.01][hat],1)
+
  let shadow=new T.Mesh(new T.CircleGeometry(.36,20),new T.MeshBasicMaterial({color:0x282326,transparent:true,opacity:.28,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.scale.y=.62;g.add(shadow)
  function joint(parent,x,y,z,draw){
   let v=[],c=[],part=new T.Group();part.position.set(x,y,z);parent.add(part)
   function add(color,a,b,d,w,h,l,rz=0,rx=0,geo=facet){
-   let vec=new T.Vector3(),col=new T.Color(color),r=new T.Euler(rx,0,rz)
+   let vec=new T.Vector3(),col=new T.Color(color),scale=new T.Vector3(w,h,l),rotation=new T.Quaternion().setFromEuler(new T.Euler(rx,0,rz))
    for(let i=0;i<(geo.index||geo.attributes.position).count;i++){
-    vec.fromBufferAttribute(geo.attributes.position,geo.index?geo.index.getX(i):i).multiply(new T.Vector3(w,h,l)).applyEuler(r)
+    vec.fromBufferAttribute(geo.attributes.position,geo.index?geo.index.getX(i):i).multiply(scale).applyQuaternion(rotation)
     v.push(vec.x+a,vec.y+b,vec.z+d);c.push(col.r,col.g,col.b)
    }
   }
@@ -211,12 +219,18 @@ function human(x,z,coat,hair,style,skin=0xeeb28d){
  let body=g.body=joint(g,0,.86,0,a=>{
   a(pants,0,.008,0,.177,.116,.13);a(coat,0,.29,0,.21,.56,.147,0,Math.PI,cut)
   a(coat,0,.515,0,.246,.099,.157);a(skin,0,.61,0,.076,.12,.076)
-  a(shoe,0,.465,.135,.079,.129,.016);a(0x412e2b,0,.313,-.178,.205,.265,.103)
-  a(0x875235,0,.285,-.227,.183,.191,.082);a(0xbf8352,0,.242,-.3,.135,.087,.024)
+  a(0xffecd5,0,.465,.135,.079,.129,.016)
+  if(skirt)a(hat===6?pants:coat,0,-.135,0,.265,hat===4||hat===15?.71:.43,.201,0,0,cut)
+  if(smart){a(hat===2?0x80202e:0x234c69,0,.38,.163,.028,.163,.015);a(coat,0,.092,0,.213,.34,.157,0,0,cut)}
+  if([1,4,9,11].includes(hat)){a(hat===4?0xf8c157:0x8b2930,0,.578,0,.21,.076,.198);a(0x8b2930,.09,.395,.167,.058,.21,.031,.2)}
+  if([7,13].includes(hat))for(let y of [.19,.4])a(0xfff084,0,y,0,.21,.064,.156,0,0,cut)
+  if([4,6,10,16].includes(hat)){a(0x65422a,0,.35,.158,.021,.339,.015,.71);a(0xb17745,.182,.13,.104,.116,.13,.102)}
+  if(backpack){a(0x412e2b,0,.313,-.178,.205,.265,.103)
+  a(0x875235,0,.285,-.227,.183,.191,.082);a(0xbf8352,0,.242,-.3,.135,.087,.024)}
   for(let j of [-1,1]){
-   a(0x493633,.149*j,.42,0,.031,.204,.17,j*.07)
+   if(backpack)a(0x493633,.149*j,.42,0,.031,.204,.17,j*.07)
    a(coat,.083*j,.492,.14,.04,.133,.029,-j*.48,0,rough)
-   a(0x493633,.138*j,.225,.111,.012,.102,.014,-j*.29)
+   if(smart||backpack)a(0x493633,.138*j,.225,.111,.012,.102,.014,-j*.29)
   }
   for(let i=0;i<4;i++)a(0xe3b473,0,.1+i*.081,.15,.012,.012,.009,0,0,rough)
  })
@@ -232,6 +246,19 @@ function human(x,z,coat,hair,style,skin=0xeeb28d){
   a(0xd18b69,0,-.043,.162,.018,.026,.021,0,0,rough);a(0x863c31,0,-.099,.158,.032,.006,.008)
   if(hat)for(let i=0;i<6;i++)a(hair,(i-2.5)*.045,.133-.01*i,.123,.042,.089,.055,-.64,0,rough)
   if(!hat){a(0xf1ad38,0,.131,-.006,.197,.144,.198);a(0xe29521,0,.1,.17,.167,.018,.139,0,.11);a(shoe,0,.17,.17,.035,.034,.009)}
+  if([4,6,12,15].includes(hat)){
+   a(hair,0,-.06,-.124,.194,hat===4?.291:.179,.123)
+   for(let j of [-1,1])a(hair,j*.148,-.054,.019,.04,.182,.097)
+  }
+  if([3,5,9,11,14].includes(hat)){
+   for(let j of [-1,1]){a(0x292433,j*.069,-.009,.158,.061,.048,.012);a(hat===5?0x30445c:0xbda995,j*.069,-.009,.168,.051,.038,.006)}
+   a(0x28222a,0,0,.165,.022,.008,.009)
+  }
+  if(hat===5||hat===11)a(hair,0,-.126,.081,.109,.061,.064)
+  if(hat===7||hat===13){a(0xffb32a,0,.167,0,.204,.167,.211);a(0xfda313,0,.097,.03,.24,.024,.247)}
+  if(hat===8||hat===16){a(coat,0,.14,0,.21,.17,.21);a(0x302932,0,.098,.081,.198,.033,.178)}
+  if(hat===4||hat===9){a(0xe9ba7e,0,.177,0,.195,.117,.198);a(0xe9ba7e,0,.136,0,.288,.019,.293)}
+  if(hat===10||hat===14)for(let j=-2;j<=2;j++)a(hair,j*.055,.196,.018,.077,.102,.134,j*.24)
   if(hat===1){a(hair,0,.225,-.102,.112,.109,.105);a(coat,0,.158,-.081,.102,.031,.1)}
  })
  for(let j of [-1,1]){
@@ -244,14 +271,25 @@ function human(x,z,coat,hair,style,skin=0xeeb28d){
    a(coat,0,-.115,0,.079,.196,.097);a(coat,0,-.24,0,.069,.084,.083)
    a(coat,0,-.357,.055,.064,.25,.069,0,Math.PI-.43,cut);a(shoe,0,-.468,.112,.061,.024,.063)
    a(skin,0,-.534,.14,.053,.081,.058);a(skin,-j*.04,-.51,.166,.021,.043,.023)
+   if(j===1&&[2,3,5,9,14,15].includes(hat)){
+    a(0x57362a,.024,-.63,.138,.042,.088,.099)
+    a(smart?0x403732:0xd7aa76,.043,-.824,.14,.146,.36,.45,0,0,cube)
+    a(0xc79850,.117,-.751,.14,.011,.063,.079,0,0,cube)
+   }
   });arm.rotation.z=j*.095;g.arms.push(arm)
  }
  return g
 }
 
 let hero=human(0,4,0xea5937,0x302129,0),coats=[0xe95331,0x1c8278,0x385694,0xd09e33,0x923d68]
-function dress(s){scene.remove(hero);hero=human(s.x,s.z,coats[s.coat],s.style===1?0x51281b:0x292332,s.style);hero.scale.setScalar(1)}
-for(let i=0;i<17;i++){let g=human(rnd()*56-28,pick([2.23,11.65,-9.2,-11.6]),pick(coats),pick([ink,0x634742,0x362d2a]),i);g.dir=i%2?1:-1;g.scale.setScalar(.91+rnd()*.12);walkers.push(g)}
+function dress(s){
+ scene.remove(hero)
+ // Each joint owns its baked geometry. Only cloth is shared with other actors.
+ hero.traverse(m=>{if(m.isMesh){m.geometry.dispose();if(m.material!==cloth)m.material.dispose()}})
+ hero=human(s.x,s.z,coats[s.coat],s.style===1?0x51281b:0x292332,s.style)
+ hero.scale.multiplyScalar(1.02)
+}
+for(let i=0;i<17;i++){let g=human(rnd()*56-28,pick([2.23,11.65,-9.2,-11.6]),pick(coats),pick([ink,0x634742,0x362d2a]),i,pick([0xe3a479,0xf5c8a6,0xc58a62,0xf2b991]));g.dir=i%2?1:-1;g.scale.multiplyScalar(.98+rnd()*.04);walkers.push(g)}
 function stride(g,x,z,t){
  let motion=x||z?Math.sin(t*9):0
  if(x||z)g.rotation.y=Math.atan2(x,z)
@@ -274,15 +312,24 @@ function light(hour){
  if(wet){sun.intensity*=.4;sky.material.uniforms.zen.value.set(0x6e94a3);scene.fog.color.set(0xa5b7bd)}
  water.material.color.set([0x449ba4,0x698a97,0x214670][n])
 }
-function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+let viewRevision=0
+function resize(){
+ const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
+ // Limit fill cost independently of CSS size so DOM text stays native-resolution.
+ const ratio=Math.min(devicePixelRatio,smallGPU?1.35:1.55,Math.sqrt((smallGPU?1050000:2400000)/(w*h)))
+ if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
+ renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();viewRevision++
+}
+renderer.domElement.addEventListener('webglcontextrestored',()=>{viewRevision++;renderer.shadowMap.needsUpdate=true})
 onresize=resize;resize()
 function cityFrame(dt,t,playing){
  drops.visible=!!(playing&&rain())
  if(drops.visible){drops.position.set(hero.position.x,0,hero.position.z)
  let a=drizzle.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,(a.getY(i)+17-dt*13)%17);a.needsUpdate=true}
+ if(streetId)streetUpdate(dt,t);else{
  for(let [i,g] of vehicles.entries()){let dir=i%2?1:-1;let gap=(hero.position.x-g.position.x)*dir;if(!playing||Math.abs(hero.position.z-g.position.z)>1.1||gap<2.35||gap>4.15)g.position.x+=dir*dt*3.1;if(Math.abs(g.position.x)>44)g.position.x=-dir*43.9}
  train.position.x+=dt*5.7;if(train.position.x>56)train.position.x=-78;for(let [i,g] of boats.entries()){g.position.x+=dt*(i%2?1:-1)*1.1;if(Math.abs(g.position.x)>46)g.position.x*= -.99;g.position.y=-.32+.042*Math.sin(t*2+i)}
- for(let g of walkers){g.oldZ??=g.position.z;g.position.z=streetId&&g.oldZ<0?(g.oldZ< -10?-7.6:-4.6):g.oldZ;g.position.x+=dt*g.dir*.92;if(Math.abs(g.position.x)>29)g.dir=-Math.sign(g.position.x);stride(g,g.dir,0,t+g.position.z)}
+ for(let g of walkers){g.oldZ??=g.position.z;g.position.z=streetId&&g.oldZ<0?(g.oldZ< -10?-7.6:-4.6):g.oldZ;g.position.x+=dt*g.dir*.92;if(Math.abs(g.position.x)>29)g.dir=-Math.sign(g.position.x);stride(g,g.dir,0,t+g.position.z)}}
  let mobile=innerWidth<720
  if(!playing){
  camera.position.set(mobile?2:1+Math.sin(t*.15)*.65,mobile?8:10,mobile?23:23)
@@ -290,10 +337,10 @@ function cityFrame(dt,t,playing){
  }else{
  let {x,z}=hero.position
  if(streetId){
-   camera.position.set(x,mobile?5.4:4.55,z+(mobile?12:10));camera.lookAt(x,2.33,z-4.5)
+   camera.position.set(x,mobile?6.7:5.7,z+(mobile?13:11));camera.lookAt(x,2.18,z-4.5)
   }else{
  camera.position.set(x, mobile?5.6:4.75,z+(mobile?9.1:7.7))
  let view=clamp((-z-5)/6,0,1);camera.lookAt(x,1.44+view*2.3,z-1.55-view*4)}
  }
- for(let g of walkers)g.visible=!playing||Math.abs(g.position.x-hero.position.x)<21;mid.forEach(o=>o.visible=!streetId&&(!playing||hero.position.z> -4.9));sky.position.copy(camera.position);camera.updateMatrixWorld();renderer.render(scene,camera)
+ for(let [i,g] of walkers.entries())g.visible=!playing||(streetId?!!walkRoutes[i]&&g.position.z<hero.position.z+8&&Math.abs(g.position.x-hero.position.x)<Math.min(30,(14+hero.position.z-g.position.z)*camera.aspect*.55):Math.abs(g.position.x-hero.position.x)<21);mid.forEach(o=>o.visible=!streetId&&(!playing||hero.position.z> -4.9));sky.position.copy(camera.position);camera.updateMatrixWorld();renderer.render(scene,camera)
 }

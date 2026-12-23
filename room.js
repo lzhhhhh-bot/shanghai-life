@@ -28,10 +28,66 @@ function buildRoom(){
  room.add(light,new T.HemisphereLight(0xfff5e2,0xd3bba6,1.7))
  let [,,,,wall,floor,fabric,wood]=decor[S.theme],metal=0x384249,linen=0xfff3d9,gold=0xe7ac50,has=i=>S.items.includes(i)
  let b=box,c=cyl
+ const kind=house()[6],family=kind==='family',river=kind==='river',shared=kind==='share'
+ const wing=family?3.28:river?3.96:kind==='suite'?1.35:0,bedX=-2.2-wing,midX=-wing*.5
+ roomCam.position.x+=midX;roomCam.lookAt(midX,1,0)
+ room.userData.span=9.8+wing+(river?1.2:0)
+ if(wing){
+  b(wood,-3.6-wing/2,-.15,0,wing,.27,5.8)
+  for(let i=0;i<20;i++)b(floor,-3.6-wing/2,0,i*.28-2.66,wing,.052,.273)
+  b(wall,-3.6-wing/2,1.51,-2.85,wing,3,.16)
+  b(wood,-3.6-wing/2,3,-2.734,wing,.088,.09)
+ }
+ function partition(x,z,length,height){
+  b(wall,x,height/2,z,.13,height,length)
+  b(wood,x,height,z,.16,.07,length+.03)
+  b(wood,x,.12,z,.16,.19,length+.03)
+ }
+ function table(x,z){
+  b(wood,x,.78,z,1.09,.1,1.54)
+  for(let j of [-1,1]){
+   for(let k of [-1,1])b(wood,x+j*.44,.39,z+k*.64,.069,.78,.069)
+   b(fabric,x+j*.84,.44,z,.49,.1,.53);b(wood,x+j*1.06,.58,z,.07,.77,.53)
+   for(let k of [-1,1])b(wood,x+j*.72,.23,z+k*.21,.06,.46,.06)
+   c(linen,x+j*.29,.85,z,.32,.04,.32)
+  }
+ }
+ if(kind==='loft'){
+  partition(-1.03,-1.56,2.34,1.14)
+  for(let i=0;i<9;i++)b(wood,-1.03,1.87,-2.6+i*.237,.054,1.49,.092)
+  b(wood,1.13,1,-.82,1.94,.1,.49)
+  for(let x of [.29,1.95])b(wall,x,.51,-.82,.12,.95,.42)
+ }else if(shared){
+  partition(-1.04,-1.32,2.9,2.65);partition(-1.04,2.25,1.04,2.65)
+  b(wood,-1.04,2.43,.93,.16,.42,1.65)
+  table(.56,.99)
+ }else if(kind==='suite'||family||river){
+  partition(-.97-wing,-1.09,3.3,2.65);partition(-.97-wing,2.34,.85,2.65)
+  if(family){
+   partition(-1.01,-1.09,3.25,2.68)
+   b(wood,-2.76,.23,-.96,1.52,.42,2.59);b(linen,-2.76,.51,-.96,1.5,.22,2.52)
+   b(0x4d8499,-2.76,.68,-.61,1.56,.16,1.75);ell(linen,-2.76,.71,-1.76,1.07,.23,.56)
+   b(wood,-3.38,.79,1.6,1.54,.13,.72);for(let j of [-1,1])b(wood,-3.38+j*.65,.42,1.6,.08,.81,.68)
+   b(0x32464d,-3.38,1.17,1.57,.84,.59,.07)
+   b(wall,2.57,.7,-.99,1.93,1.4,.14);b(wood,2.57,1.41,-.99,2,.08,.17)
+  }else if(river){
+   table(-2.85,-1.01)
+   b(0x93816c,midX,0,3.62,11.14,.13,1.6)
+   for(let i=0;i<=23;i++)b(metal,-7.44+i*.48,.57,4.32,.038,1.14,.038)
+   b(metal,midX,1.14,4.32,11.12,.06,.06)
+   for(let i=0;i<22;i++)b(i%2?0x45798a:0x47879a,midX,-.38,4.57+i*.16,11,.05,.16)
+   for(let i=0;i<3;i++){c(wood,-6.8+i*.69,.36,3.56,.53,.68,.5);piece(leaf,0x499060,-6.8+i*.69,.94,3.56,.83,.79,.79)}
+  }else{
+   b(wood,-1.61,1,-2.21,1.04,2,.9)
+   for(let j of [-1,1])b(wall,-1.61+j*.25,1,-1.743,.47,1.83,.06)
+  }
+ }
+
+
  b(wood,0,-.15,0,7.36,.27,5.8)
  for(let i=0;i<20;i++)for(let j=0;j<4;j++)b(new T.Color(floor).multiplyScalar(.91+((i*7+j*11)%13)*.012),j*1.8-2.7,0,i*.28-2.66,1.793,.052,.273)
- b(wall,0,1.51,-2.85,7.35,3,.16);b(wall,-3.6,1.51,0,.16,3,5.8)
- for(let y of [.13,.89,3]){b(wood,0,y,-2.734,7.24,.088,.09);b(wood,-3.49,y,0,.09,.088,5.7)}
+ b(wall,0,1.51,-2.85,7.35,3,.16);b(wall,-3.6-wing,1.51,0,.16,3,5.8)
+ for(let y of [.13,.89,3]){b(wood,0,y,-2.734,7.24,.088,.09);b(wood,-3.49-wing,y,0,.09,.088,5.7)}
  for(let i=0;i<36;i++)b(wood,i*.2-3.49,.48,-2.74,.178,.71,.06)
  // Recessed window with a miniature skyline, curtains and sill
  let night=S.t>=1090
@@ -45,13 +101,13 @@ function buildRoom(){
  for(let j of [-1,1])for(let i=0;i<5;i++)c(fabric,-1.48+j*(.99+i*.088),1.9,-2.51,.117,1.94,.12)
  b(linen,-1.48,1.12,-2.56,2.7,.09,.36)
  // Bed
- b(wood,-2.2,.23,-.85,1.86,.42,2.56);b(wood,-2.2,.62,-2.12,1.95,1.19,.12)
+ b(wood,bedX,.23,-.85,1.86,.42,2.56);b(wood,bedX,.62,-2.12,1.95,1.19,.12)
  let y=has(0)?.82:.65
- b(linen,-2.2,(.4+y)/2,-.86,1.82,y-.4,2.43)
- for(let x of [-2.65,-1.75])ell(linen,x,y+.09,-1.7,.81,.22,.51)
- b(fabric,-2.2,y+.04,-.48,1.87,.13,1.71)
- b(linen,-2.2,y+.115,-1.16,1.89,.046,.24)
- for(let i=-4;i<=4;i++)b(wood,-2.2+i*.19,y+.11,.19,.036,.018,.24)
+ b(linen,bedX,(.4+y)/2,-.86,1.82,y-.4,2.43)
+ for(let x of [bedX-.45,bedX+.45])ell(linen,x,y+.09,-1.7,.81,.22,.51)
+ b(fabric,bedX,y+.04,-.48,1.87,.13,1.71)
+ b(linen,bedX,y+.115,-1.16,1.89,.046,.24)
+ for(let i=-4;i<=4;i++)b(wood,bedX+i*.19,y+.11,.19,.036,.018,.24)
  // Galley
  for(let j=0;j<3;j++){
   b(wood,.52+j*.78,.52,-2.21,.766,.99,.83)
@@ -62,25 +118,27 @@ function buildRoom(){
  b(metal,.64,1.1,-2.18,.71,.025,.53);c(metal,.46,1.27,-2.48,.043,.36,.05);b(metal,.46,1.44,-2.36,.05,.04,.26)
  c(metal,1.97,1.12,-2.14,.54,.05,.54);c(0xbf5544,1.97,1.26,-2.14,.46,.25,.46);c(linen,1.97,1.4,-2.14,.5,.05,.5)
  if(has(1)){b(0xd6e8df,3,.93,-2.17,.87,1.84,.92);b(metal,3,1.28,-1.7,.86,.036,.05);b(wood,2.73,1,-1.68,.044,.36,.05)}
+ if(!shared){
  b(fabric,.36,.048,.98,2.82,.036,2.19)
  for(let j of [-1,1])b(linen,.36,.074,.98+j*.94,2.65,.012,.042)
  c(wood,.57,.45,1,.93,.074,.93);c(metal,.57,.25,1,.086,.42,.086);c(linen,.38,.56,1,.14,.15,.14)
+ }
  if(has(3)){
   b(wood,2.67,.22,.84,1.12,.35,2.43);b(fabric,3.1,.68,.84,.29,.93,2.42)
   for(let j of [-1,1]){b(fabric,2.54,.47,.84+j*.51,.88,.26,.99);b(fabric,2.65,.58,.84+j*1.13,1.18,.53,.22);ell(linen,2.8,.82,.84+j*.65,.42,.58,.52)}
  }
- b(wood,-2.89,.43,1.77,.81,.78,1.49)
- if(has(2)){b(ink,-2.89,.87,1.76,.67,.11,.79);c(0x171e22,-2.89,.95,1.76,.52,.035,.52);c(gold,-2.89,.98,1.76,.15,.026,.15)}
+ b(wood,-2.89-wing,.43,1.77,.81,.78,1.49)
+ if(has(2)){b(ink,-2.89-wing,.87,1.76,.67,.11,.79);c(0x171e22,-2.89-wing,.95,1.76,.52,.035,.52);c(gold,-2.89-wing,.98,1.76,.15,.026,.15)}
  if(has(4)){c(0xc26442,-.57,.31,-2,.48,.57,.46);for(let j=0;j<9;j++)piece(leaf,0x347652,-.57+Math.cos(j*4)*.19,.65+j*.07,-2+Math.sin(j*4)*.21,.36,.54,.27,j,.6*j)}
  if(has(5)){c(metal,2.99,.92,-.94,.047,1.84,.047);piece(tip,0xffc15f,2.99,1.85,-.94,.65,.53,.65);let glow=new T.PointLight(0xffbb64,6,4);glow.position.set(2.91,1.58,-.92);room.add(glow)}
- if(has(6)){for(let i=0;i<4;i++){b(wood,-3.22,1.04+i*.41,1.76,.49,.064,1.59);for(let q=0;q<10;q++)b([fabric,gold,linen,red][(i+q)%4],-3.22,1.22+i*.41,1.1+q*.142,.37,.32,.118)}}
+ if(has(6)){for(let i=0;i<4;i++){b(wood,-3.22-wing,1.04+i*.41,1.76,.49,.064,1.59);for(let q=0;q<10;q++)b([fabric,gold,linen,red][(i+q)%4],-3.22-wing,1.22+i*.41,1.1+q*.142,.37,.32,.118)}}
  let first=scene.children.length;flush()
  for(let m of scene.children.slice(first)){m.userData.baked=true;room.add(m)}
- roomHero=hero.clone();roomHero.position.set(-.56,.06,.22);roomHero.rotation.y=.48;room.add(roomHero)
- $('housePins').innerHTML=[['睡觉',-2.2,1,-.75,'sleepIn()'],['做饭',1.25,1.3,-2,'action(0)'],...(has(3)?[['午休',2.63,1,.91,'nap()']]:[]),...(has(6)?[['读书',-3,2.1,1.79,'readBook()']]:[])].map(([n,x,y,z,f])=>'<button data-v="'+[x,y,z]+'" onclick="'+f+'">'+n+'</button>').join('')
+ roomHero=hero.clone();roomHero.position.set(shared?-.68:-.56,.06,.22);roomHero.rotation.y=.48;room.add(roomHero)
+ $('housePins').innerHTML=[['睡觉',bedX,1,-.75,'sleepIn()'],['做饭',1.25,1.3,-2,'eatery()'],...(has(3)?[['午休',2.63,1,.91,'nap()']]:[]),...(has(6)?[['读书',-3-wing,2.1,1.79,'readBook()']]:[])].map(([n,x,y,z,f])=>'<button data-v="'+[x,y,z]+'" onclick="'+f+'">'+n+'</button>').join('')
 }
 function roomFrame(t){
- let w=Math.max(9.8,10*innerWidth/innerHeight),h=w*innerHeight/innerWidth
+ let w=Math.max(room.userData.span,(house()[6]==='river'?12:10)*innerWidth/innerHeight),h=w*innerHeight/innerWidth
  roomCam.left=-w/2;roomCam.right=w/2;roomCam.top=h/2;roomCam.bottom=-h/2;roomCam.updateProjectionMatrix();roomCam.updateMatrixWorld()
  roomHero.rotation.y=.48+Math.sin(t*.8)*.08
  for(let el of $('housePins').children){let p=new T.Vector3(...el.dataset.v.split(',').map(Number)).project(roomCam);el.style.left=(p.x+1)*50+'%';el.style.top=(1-p.y)*50+'%'}
