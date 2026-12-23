@@ -94,6 +94,7 @@ function drawEncounter(){
  if(b.day!==S.day){b.day=S.day;b.today=[]}
  const follow=Object.keys(b.pending).filter(k=>b.pending[k]<=S.day&&!b.today.includes(k))
  if(follow.length)return follow[Math.floor(Math.random()*follow.length)]
+ if(S.t<1200&&!b.today.includes('referral')&&S.day>=S.hireAt-2&&Math.random()<.24&&checkHiring(true))return 'referral'
  const person=streetSingle(b);if(person)return person
  const tags=['any',S.loc?districts[S.loc][1]:'lane',rain()?'rain':'dry',S.t<600?'early':S.t>=1080?'late':S.t>=660&&S.t<840?'noon':'afternoon']
  let pool=Object.keys(encounters).filter(k=>!b.today.includes(k)&&encounters[k][0].split(' ').some(t=>tags.includes(t)))
@@ -147,6 +148,7 @@ function streetEffect(a){
 function streetChat(){
  if(!encounter||panel.open||indoors||aerial)return
  let [kind,,title,text,...actions]=encounters[encounter.id]
+ if(kind==='hire')return inviteUI()
  if(kind==='social')return meetCute(+encounter.id.slice(4),true)
  modal(title,'<small>'+hubs[S.loc].name+' · '+(kind==='return'?'又见面了':'街头偶遇')+'</small><p>'+text+'</p>'+actions.map((a,i)=>opt(a[0],streetEffect(a),'streetAnswer('+i+')',S.energy+a[3]<0||S.money+a[2]<0&&a[2]<0)).join('')+opt('我赶时间，先走了','不花时间','clearEncounter();closeBox()'))
 }

@@ -14,6 +14,9 @@ function scheduleStop(){
   if(t.part===5&&S.day>t.wait)return ['阿昆的录音到了','tapeUI()']
   if(S.day===t.due&&S.t<=1200)return ['声音展今天 20:00 截止收片','tapeUI()']
  }
+ const v=liveInvite()
+ if(v&&!v.passed&&!v.seen)return ['破格邀请 · '+jobs[v.job][0],'inviteUI()']
+ if(v?.passed&&v.until===S.day&&!v.reminded&&S.t<=1080)return ['今天是破格面试最后一天','inviteUI()']
  return null
 }
 function routineMeals(){
@@ -29,7 +32,7 @@ function routineDay(kind,stay){
  const day=S.day,dow=dateOf(day).getUTCDay(),j=S.job,job=jobs[j]
  const dayshift=kind!==2&&(weekday(day)||kind===1&&dow===6)
  let work=dayshift&&!once('work')&&S.lastCredit!==day
- let fare=work&&job&&S.loc!==j+1?optionsTo(j+1)[0]:null
+ let fare=work&&job&&S.loc!==jobSite(j)?optionsTo(jobSite(j))[0]:null
  let commute=fare?fare[2]:0,start=job?job[3]*60:600
  // After the first morning the routine can take an earlier train for long journeys.
  let early=S.t===420&&start-commute<420
@@ -104,11 +107,12 @@ function planBreakdown(r){
 }
 function planAlert(stop){
  if(!stop)return ''
+ if(stop[1]==='inviteUI()')return inviteButton()
  if(stop[1]==='familyUI()')return opt(stop[0],'看看家里','familyUI()')
  return stop[1]?opt(stop[0],'查看安排','leaveForPlan();'+stop[1]):'<div class="ticket">'+stop[0]+'</div>'
 }
 function leaveForPlan(){if(indoors)homeOut();if(aerial)leaveMap()}
-function weekPlan(days=7,kind=0,hostel=true){
+function weekPlan(days=S.routine?.days??7,kind=S.routine?.kind??0,hostel=S.routine?.hostel??true){
  if(ride||!active)return
  if(aerial)leaveMap()
  if(S.houseId>=0&&S.loc!==homeHub()){
@@ -121,17 +125,17 @@ function weekPlan(days=7,kind=0,hostel=true){
  let html='<div class="period">'+[1,7,14].map(n=>btn(n+' 天',switcher(n,kind,hostel),days===n?'selected':'')).join('')+'</div>'+
  '<div class="period">'+['双休','周六加班','休整'].map((s,k)=>btn(s,switcher(days,k,hostel),kind===k?'selected':'')).join('')+'</div>'
  if(S.houseId<0)html+='<div class="period">'+btn('青旅 ¥48 / 晚',switcher(days,kind,true),hostel?'selected':'')+btn('免费休息区',switcher(days,kind,false),!hostel?'selected':'')+'</div>'
- html+='<small>'+(kind===2?'这段时间不出勤。':S.job<0?'附近临时理货 · 日结 ¥115。':jobs[S.job][0]+' · '+wage(S.job)+(S.loc===S.job+1?' · 同区步行。':' · 地铁往返。'))+(kind===1?'心情低于 20 会休掉周六。':'')+'手动上班可争取奖金、好评和技能提升。</small>'
+ html+='<small>'+(kind===2?'这段时间不出勤。':S.job<0?'附近临时理货 · 日结 ¥115。':jobs[S.job][0]+' · '+wage(S.job)+(S.loc===jobSite(S.job)?' · 同区步行。':' · 地铁往返。'))+(kind===1?'心情低于 20 会休掉周六。':'')+'手动上班可争取奖金、好评和技能提升。</small>'
  if(len){
   html+='<div class="stub">'+shortDate(S.day)+' → '+shortDate(r.state.day)+' 早上<b>出勤 '+r.count+' 天　净收支 '+(delta>=0?'+':'−')+cash(Math.abs(delta))+'</b>预计余额 '+cash(r.state.money)+' · 结束心情 '+Math.round(r.state.mood)+'</div>'+weekStrip(r.rows)
   if(r.rows.some(v=>['晚','歇','已'].includes(v.label)))html+='<small>晚 · 赶不上班　歇 · 需要休息　已 · 今天已出勤</small>'
-  if(r.stop)html+='<p>日程提醒 · '+r.stop[0]+'</p>'
+  if(r.stop)html+='<p>日程提醒 · '+(r.stop[1]==='inviteUI()'?'有招聘消息时会暂停，等你处理。':r.stop[0])+'</p>'
   html+='<details><summary>预计到账 '+cash(r.mine+r.partner)+'，开支 '+cash(r.spent)+'　查看明细</summary>'+planBreakdown(r)+'</details>'+
-   btn('按安排过 '+len+' 天　→','applyPlan()','primary')
+   btn((S.routine?.days===days&&S.routine.kind===kind&&S.routine.hostel===hostel?'继续自动循环':'开始自动循环')+'　→','startRoutine('+days+','+kind+','+hostel+')','primary')+opt('只过这 '+len+' 天','一次结算，不循环','applyPlan()')
  }else html+=planAlert(r.stop)
  if(S.houseId<0)html+=opt('只睡到明早','自己安排今天 · '+(hostel?'青旅 ¥48':'免费休息区'),'lodge('+hostel+')',hostel&&S.money<48)
  else html+=opt('只睡到明早','不自动上班，不另收三餐费','sleepHere()')
- html+='<small>从今天算起。每周自己玩一天，其他日子按安排过。遇到约会、交片期限或宝宝出生会停下。</small>'
+ html+='<small>自动按天结算，到期续排。遇到破格招聘、约会、剧情、家庭大事或余额不足会暂停。</small>'
  modal('我的日程',html)
  const original=S
  window.applyPlan=()=>{

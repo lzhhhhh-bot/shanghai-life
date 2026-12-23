@@ -67,3 +67,18 @@ dialog{width:min(460px,93vw);max-height:86dvh;overscroll-behavior:contain;border
 dialog summary{cursor:pointer;font-size:13px;font-weight:bold;color:#1a6259;padding:9px 0}
 @media(max-width:360px){#clockBtn{font-size:11px}#calendarBtn{padding:5px 7px}#stats{padding:8px}}
 @media(max-height:540px){#stats{min-width:0;font-size:12px;padding:8px 10px}#clockBtn{font-size:11px}}
+.hireTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0}
+.hireTabs button{padding:10px 0;font-size:13px}
+.running :is(#hud,#markers,#interior){visibility:hidden}
+#routine{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding: max(14px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));background:linear-gradient(transparent 46%,#102c3444);font-variant-numeric:tabular-nums}
+.runTop,.runCard{width:min(100%,408px);border-radius:19px;box-shadow:0 5px 19px #112c3730;padding:14px 18px}
+.runTop{display:flex;justify-content:space-between;color:#fff8de;background:#123f41f5}
+.runTop strong{color:#ffda8d}
+.runCard{background:#fff9e9f7;padding-bottom:20px}
+.runCard small{display:block;margin:8px 0 14px;color:#4c635e}
+.runCard .row button{font-size:14px;padding:6px 12px;color:#086655;background:#d6eddb}
+.runCard .grid button:first-child{background:#eae3d1}
+.runCard span{font-size:13px}
+.runBar{height:6px;margin:10px 0 15px;background:#d9e6d6;border-radius:6px;overflow:hidden}
+.runBar i{transform-origin:left;display:block;height:100%;background:#209384;transform:scaleX(0)}
+@media(max-height:340px){#routine{padding:5px}.runCard,.runTop{padding:8px 12px}.runBar{margin:6px 0}}

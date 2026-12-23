@@ -29,11 +29,11 @@ function chooseLook(){
 function begin(){let name=$('nickname').value.replace(/[^\u3400-\u9fffA-Za-z0-9_-]/g,'')||'小申'
  let a={name,gender,style:look,coat,x:0,z:1.4,loc:7,day:1,t:440,energy:92,food:71,mood:78,...draft,met:[],story:[],bond:[0,0,0,0],items:[],ledger:[],done:{},job:-1,shift:0,score:0,paid:0,travel:0,ride:0,rent:0,houseId:-1,home:null,gig:null,earned:0};play(a);tapeIntro()}
 function play(a){
- closeBox();S=upgrade(a);minute=0;if(![1,2,4,8].includes(S.clockRate))S.clockRate=2;storyStart();loveInit();streetGap=3+Math.random()*2;garageInit(S);roomInit(S);active=true;path=[];near=-1;$('use').innerHTML='';dress(S);hero.scale.y*=S.height/172;$('splash').hidden=true;$('hud').hidden=false;$('markers').hidden=false
+ closeBox();S=upgrade(a);minute=0;if(![1,2,4,8].includes(S.clockRate))S.clockRate=2;storyStart();loveInit();initHiring();streetGap=3+Math.random()*2;garageInit(S);roomInit(S);active=true;path=[];near=-1;$('use').innerHTML='';dress(S);hero.scale.y*=S.height/172;$('splash').hidden=true;$('hud').hidden=false;$('markers').hidden=false
  $('tools').innerHTML=[['地图','mapUI()'],['工作','workUI()'],['生活','profile()'],['菜单','settings()']].map(([n,f])=>btn(n,f)).join('')
- streetView();save();if(S.inside)homeIn()
+ streetView();save();if(S.inside)homeIn();if(S.interview)showInterview();else if(S.routine?.running)resumeRoutine()
 }
-function help(){modal(S.day===1&&S.loc===7?'虹桥，第一天':'在上海生活','<p>“箱子先寄我这儿吧。工作的地方定了，再找房子，省得每天换三趟地铁。”</p><small>虹桥 · 寄存处</small>'+opt('看看招聘','按简历筛选，先找能做的活','board()')+opt('看看租金','比较不同地段，确认入住再付钱','homesUI(false)')+opt('去春风里','咖啡店零工、小馆、夜校和跑腿','journey(0)')+'<p>点街面或用摇杆、WASD 移动。点左上时钟切换 1、2、4、8 倍速。点「日程」预排一到两周，工作、饭钱和通勤按天算。晚上从「生活」找住宿。</p>')}
+function help(){modal(S.day===1&&S.loc===7?'虹桥，第一天':'在上海生活','<p>“箱子先寄我这儿吧。工作的地方定了，再找房子，省得每天换三趟地铁。”</p><small>虹桥 · 寄存处</small>'+opt('看看招聘','按简历筛选，先找能做的活','board()')+opt('看看租金','比较不同地段，确认入住再付钱','homesUI(false)')+opt('去春风里','咖啡店零工、小馆、夜校和跑腿','journey(0)')+'<p>点街面或用摇杆、WASD 移动。点左上时钟切换 1、2、4、8 倍速。点「日程」可自动循环，重要事件会暂停。留心街头招聘和「工作」里的破格邀请，试做通过可以跨学历面试。晚上从「生活」找住宿。</p>')}
 function settings(){modal('上海生活',opt('怎么玩','移动、赚钱与房租','help()')+opt('城市取材簿','新闻与生活梗出处','sources()')+opt('保存并回首页','存档留在本浏览器','quit()'))}
 function quit(){clearEncounter();save();swapStreet(0);aerial=false;$('atlas').hidden=true;active=false;closeBox();$('hud').hidden=$('markers').hidden=true;$('splash').hidden=false;light(8);menu()}
 function once(k){return S.done[k]===S.day}
@@ -56,7 +56,7 @@ function goal(){
  if(S.job<0&&S.loc===7&&S.day===1)return ['初到虹桥','点工作看招聘，点生活找住宿']
  if(S.loc&&S.job<0)return [hubs[S.loc].name,'点附近，步行去面试或逛街']
  if(S.job<0)return ['第一份工作','点工作看招聘，或接滨江跑腿单']
- if(!once('work'))return [jobs[S.job][0]+' · '+jobs[S.job][3]+':00',S.loc===S.job+1?'已到单位附近 · 点工作打卡':'点「工作」选通勤方式']
+ if(!once('work'))return [jobs[S.job][0]+' · '+jobs[S.job][3]+':00',S.loc===jobSite(S.job)?'已到单位附近 · 点工作打卡':'点「工作」选通勤方式']
  if(S.houseId<0)return ['下班啦','还没租房 · 生活里可以找住宿']
  return ['下班啦',housingText()]
 }
@@ -130,13 +130,13 @@ function rollNight(stay,preview=false){
  let beforeFood=S.food,beforeMood=S.mood;accrue();let paidNow=settle()+familyNight(),msg='楼下开始炸油条了。'
  S.t=420;S.day++;paidNow+=renewRent(preview)+bills();S.energy=clamp(80+decor[S.theme][2]+(S.items.includes(5)?5:0),0,100);S.food=clamp(S.food-12+(S.items.includes(1)?20:0),25,100);S.mood=clamp(S.mood+10+decor[S.theme][3]+(S.items.includes(4)?3:0)+(S.items.includes(2)?15:0),20,100)
  if(stay){S.energy=stay==='rest'?46:75;S.mood=clamp(beforeMood+(stay==='rest'?-8:5),0,100);S.food=clamp(beforeFood-12,25,100);msg=stay==='rest'?'天刚亮，腰有点酸。':'青旅前台收回了钥匙。'}
- return {paidNow,msg,morning:familyDawn()}
+ checkHiring();return {paidNow,msg,morning:familyDawn()}
 }
 function sleepIn(stay){
  if(!stay&&!indoors)return goHome()
  clearEncounter();minute=0
  let {paidNow,msg,morning}=rollNight(stay)
- hud();save();if(indoors)buildRoom();modal('第 '+S.day+' 天 · '+(rain()?'有雨':'晴天'),'<p>'+paidNow+msg+'</p><div class="ticket">'+(rain()?'雨天遇上早高峰，叫车可能又要加价。':'早点出门，地铁换乘留点空。')+'</div>'+morning+tapeMorning()+loveMorning()+btn('起床','closeBox()','primary'))
+ hud();save();if(indoors)buildRoom();modal('第 '+S.day+' 天 · '+(rain()?'有雨':'晴天'),'<p>'+paidNow+msg+'</p><div class="ticket">'+(rain()?'雨天遇上早高峰，叫车可能又要加价。':'早点出门，地铁换乘留点空。')+'</div>'+morning+tapeMorning()+loveMorning()+inviteButton()+btn('起床','closeBox()','primary'))
 }
 function deliver(){if(!S.gig){if(S.energy<5)return notify('先去公园坐会儿');S.gig=pick(['cafe','food','school','jobs','flat']);save()}go(places.indexOf(at(S.gig)))}
 function gig(i){if(once('gig'+i)||S.energy<12)return notify('歇会再来');mark('gig'+i);save();timing(['萃取咖啡','按下快门','装好货箱'][i],ok=>{let n=[58,70,65][i]+(ok?36:0)+(i===1&&S.bond[2]===3?25:0)+tapeBonus(i);let recorded=tapeWork(['咖啡小时工','街拍','集市帮工'][i],['瓷杯碰碟','快门连响','封箱胶带'][i]);creditDay();gain(n,'零工');S.skill[[3,1,2][i]]++;advance(90,-12);modal('结工钱','<p>'+(ok?'手脚麻利，另加 36 元。':'活干完了，下次再快一点。')+'</p><h2>+'+cash(n)+'</h2>'+(tapeBonus(i)?'<small>含老朋友加单 ¥'+tapeBonus(i)+'</small>':'')+recorded)})}
@@ -152,7 +152,7 @@ function metro(d){return d>50?10+Math.ceil((d-50)/15):3+[4,8,12,16,23,30,40].fil
 function workUI(){
  if(S.job===-1)return board()
  let j=jobs[S.job]
- modal(S.shift>=5&&S.score>=3?j[11]:j[0],'<p>'+j[1]+' · '+j[3]+':00 开工 · '+wage(S.job)+(S.shift>=5&&S.score>=3?' · 已加薪 35%':'')+'</p>'+payroll()+'<div class="ticket">'+(S.shift<2?'试用期':S.score>=3&&S.shift>=5?'已晋升':'正式员工')+'　出勤 '+S.shift+' 天　好评 '+S.score+' 次<br>5 天、3 次好评升职为'+j[11]+'</div>'+opt(once('work')?'今日已下班':'出门上班','精力至少 30 · 饱腹至少 22 · 迟到一小时内可补签','commute('+S.job+',false)',once('work'))+opt('安排接下来一周','按工作日出勤，周末休息或加班','weekPlan()')+opt('换份工作','原岗位保留至签约','board()')+opt('看通勤账单','累计 '+cash(S.travel)+' · 其中网约车 '+cash(S.ride),'traffic()'))
+ modal(S.shift>=5&&S.score>=3?j[11]:j[0],'<p>'+j[1]+' · '+j[3]+':00 开工 · '+wage(S.job)+(S.shift>=5&&S.score>=3?' · 已加薪 35%':'')+'</p>'+inviteButton()+payroll()+'<div class="ticket">'+(S.shift<2?'试用期':S.score>=3&&S.shift>=5?'已晋升':'正式员工')+'　出勤 '+S.shift+' 天　好评 '+S.score+' 次<br>5 天、3 次好评升职为'+j[11]+'</div>'+opt(once('work')?'今日已下班':'出门上班','精力至少 30 · 饱腹至少 22 · 迟到一小时内可补签','commute('+S.job+',false)',once('work'))+opt('安排自动日程','按工作日出勤，周末休息或加班','weekPlan()')+opt('换份工作','原岗位保留至签约','board()')+opt('看通勤账单','累计 '+cash(S.travel)+' · 其中网约车 '+cash(S.ride),'traffic()'))
 }
 function traffic(){modal('通勤账本','<div class="ticket">累计通勤 '+cash(S.travel)+' · 网约车 '+cash(S.ride)+'<br>与旧票价相比，地铁已多花 '+cash(S.fareExtra||0)+'</div><p>2026 年 12 月 1 日起，上海地铁常规线路基准票价 3 元覆盖 4 公里。游戏按里程计费，不计算优惠。</p><p>12 月 20 日出租汽车新规施行，不合规网约车清退引起关注。部分乘客反映高峰时叫车等待变长、需要加价。</p><small>游戏报价按时段、下雨和供需波动模拟，不代表全市实际涨幅。按地点近似坐标与模拟路线估算。</small>'+S.ledger.filter(r=>r[1].includes('通勤')).map(([d,k,n])=>'<p>D'+d+' · '+k+'　'+cash(n)+'</p>').join('')+opt('新闻原文','交通委、上海市政府、澎湃新闻','sources()'))}
 
@@ -167,9 +167,9 @@ function trips(d,time){
 function commute(i,interview){
  if(interview&&missing(i).length)return post(i);if(interview?once('ask'+i):once('work'))return
  if(!interview&&(S.energy<30||S.food<22))return notify('先吃点东西，或者歇会')
- let j=jobs[i],due=interview?1080:j[3]*60, d=distance(j),choices=optionsTo(i+1)
+ let j=jobs[i],due=interview?1080:j[3]*60, d=distance(j),choices=optionsTo(jobSite(i))
  if(S.t>due+(interview?0:60))return modal('来晚了','<p>'+(interview?'面试官下班了。':'过了补签时间，今天的班没赶上。')+'明天早点出门。</p>'+opt('去接跑腿单','今天也能赚点','go(10)'))
- if(S.loc===i+1){if(aerial)leaveMap();return onsite(i,interview)}
+ if(S.loc===jobSite(i)){if(aerial)leaveMap();return onsite(i,interview)}
  modal(interview?'去面试 · '+j[1]:'出门上班 · '+j[1],'<p>'+clock(S.t)+' 出发　'+clock(due)+(interview?' 前到':' 开工')+'　'+d+' 公里</p><small>'+((rain()?'雨天，':'')+(choices[1][1]>14+Math.max(0,d-3)*3?'附近车少，平台报了加价单。':'路上车还算多。'))+' 网约车为模拟报价，另计返程。</small>'+choices.map(([n,c,m,e,desc],k)=>{
  let late=S.t+m-due,no=late>(interview?0:60)
  return opt(n+'　'+cash(c)+' · '+clock(S.t+m)+' 到',desc+(no?' · 已赶不上':late>0?' · 迟到扣 ¥35':'')+(e<0?' · 精力 '+e:''),'arrive('+i+','+interview+','+k+')',no||(c>0&&S.money<c)||S.energy+e<0)
@@ -179,13 +179,12 @@ function tripCost(o){logTrip(o);advance(o[2],o[3])}
 function logTrip(o){let [n,c]=o;if(n==='自驾'){gain(-(c-o[5]),'通勤 · 自驾能耗');if(o[5])gain(-o[5],'通勤 · 临停');S.carAt=o[6];S.parkingTotal+=o[5]}else if(c)gain(-c,'通勤 · '+n);S.travel+=c;if(n==='地铁'){let d=+o[4].match(/(\d+) 公里/)[1];S.fareExtra=(S.fareExtra||0)+c-(3+Math.max(0,Math.ceil((d-6)/10)))}if(n==='网约车')S.ride+=c}
 function arrive(i,interview,k){
  if(ride||once(interview?'ask'+i:'work')||interview&&missing(i).length)return
- depart(i+1,k,()=>onsite(i,interview))
+ depart(jobSite(i),k,()=>onsite(i,interview))
 }
 function onsite(i,interview){
  let j=jobs[i]
- if(S.loc!==i+1||interview&&missing(i).length)return
- if(interview){mark('ask'+i);advance(25,-4);let right=Math.random()<.5?0:1
- modal('面试 · '+j[0],'<p>“简历看过了。问个现场会碰到的事，'+j[8]+'”</p>'+j[9].split('|').map((a,b)=>btn(a,'offer('+i+','+(b===0)+')','opt')).sort(()=>right?1:-1).join(''),true)}
+ if(S.loc!==jobSite(i)||interview&&missing(i).length)return
+ if(interview)return startInterview(i)
  else{
  let late=S.t>j[3]*60;mark('work');advance(Math.max(0,j[3]*60-S.t)+j[4]*60,S.items.includes(0)?-20:-25,0,-7)
  practice(i,ok=>{let old=salary(),n=recordPay(i,ok,late),bonus=ok&&!late&&S.mood>=15?1:0
@@ -195,14 +194,13 @@ function onsite(i,interview){
  })
  }
 }
-function offer(i,ok){
+function offer(i){
  let j=jobs[i]
- if(!ok)return back(i,'再等等消息','面试官合上本子：“下回碰到这事，可以试试'+j[9].split('|')[0]+'。” 明天可以再来。')
- modal('录用通知','<p>“行，就你了。'+j[3]+' 点到，别迟到。”</p><div class="ticket">'+j[0]+' · '+wage(i)+'<br>'+(S.job>=0?'换工作会重新计算晋升进度。':'试用期工资照发。')+'</div>'+opt('签约','按今天的时间安排上班','signJob('+i+')')+opt('婉拒','保留原来的安排','back('+i+',\'回城\',\'再逛逛吧。\')'),true)
+ modal('录用通知','<p>“行，就你了。'+j[3]+' 点到，别迟到。”</p><div class="ticket">'+j[0]+' · '+wage(i)+'<br>'+(S.job>=0?'换工作会重新计算晋升进度。':'试用期工资照发。')+'</div>'+opt('签约','按今天的时间安排上班','signJob('+i+')')+opt('婉拒','保留原来的安排','S.interview=null;save();back('+i+',\'回城\',\'再逛逛吧。\')'),true)
 }
-function signJob(i){contract(i);S.job=i;S.shift=S.score=0;save();back(i,'签约成功','工作台已经更新，能赶上今天的班就点“工作”，否则明天早起。')}
+function signJob(i){if(S.interview?.i!==i||!interviewPassed(S.interview)||missing(i).length||S.loc!==jobSite(i)||S.job===i)return;S.interview=null;if(S.referral?.job===i)S.referral=null;if(S.routine)S.routine.pausedForHire=false;contract(i);S.job=i;S.shift=S.score=0;save();back(i,'签约成功','工作台已经更新，能赶上今天的班就点“工作”，否则明天早起。')}
 function back(i,title,txt){
- modal(title,'<p>'+txt+'</p>'+opt('留在'+offices[i][0],'可原地打卡或换乘去别处','closeBox()')+opt('返回春风里','选择返程方式','journey(0)')+(S.job>=0?opt('安排一周','预览每日通勤、收入和支出','weekPlan()'):'')+opt('查看工作台','今日排班和薪资','workUI()'))
+ modal(title,'<p>'+txt+'</p>'+opt('留在'+offices[i][0],'可原地打卡或换乘去别处','closeBox()')+opt('返回春风里','选择返程方式','journey(0)')+(S.job>=0?opt('安排日程','预览每日通勤、收入和支出','weekPlan()'):'')+opt('查看工作台','今日排班和薪资','workUI()'))
 }
 // Walking, pointer controls and projected shop labels
 let drag=null,origin,playerKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'])
@@ -214,7 +212,7 @@ function drive(e){
 }
 $('stick').onpointerdown=e=>{path=[];drag=e.pointerId;e.currentTarget.setPointerCapture(drag);let r=e.currentTarget.getBoundingClientRect();origin={x:r.left+r.width/2,y:r.top+r.height/2};drive(e)}
 $('stick').onpointermove=drive;$('stick').onlostpointercapture=release
-onkeydown=e=>{if(panel.open||!active||ride||indoors)return;if(aerial){if(e.code==="KeyM")leaveMap();return};if(playerKeys.has(e.code)){path=[];keys[e.code]=true;e.preventDefault()}if(e.code==='KeyE'&&near>=0)visit(near);else if(e.code==='KeyE'&&encounter)streetChat();if(e.code==='KeyM')mapUI()}
+onkeydown=e=>{if(active&&S.routine?.running){if(e.code==='Escape'){e.preventDefault();pauseRoutine()}return}if(panel.open||!active||ride||indoors)return;if(aerial){if(e.code==="KeyM")leaveMap();return};if(playerKeys.has(e.code)){path=[];keys[e.code]=true;e.preventDefault()}if(e.code==='KeyE'&&near>=0)visit(near);else if(e.code==='KeyE'&&encounter)streetChat();if(e.code==='KeyM')mapUI()}
 onkeyup=e=>delete keys[e.code];onblur=()=>{keys={};release();save()}
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
 renderer.domElement.onpointerdown=e=>{
@@ -278,6 +276,11 @@ function frame(now){
  if(!changed&&elapsed<(indoors||!active?32:15))return
  frame.mode=mode;frame.revision=viewRevision;frame.paused=panel.open;frame.street=streetId;last=now
  const dt=Math.min(.08,elapsed/1000),t=now/1000
+ if(active&&S.routine?.running&&!panel.open){
+  tickRoutine(changed?0:Math.min(.5,elapsed/1000))
+  if(indoors)roomFrame(t);else cityFrame(dt,t,true)
+  return
+ }
  if(indoors){roomFrame(t);return}
  if(aerial){
   frame.x=cx;frame.z=cz;frame.span=span;frame.focus=focus
@@ -306,14 +309,14 @@ function practice(i,done){
  window.appendPart=n=>{if(n===-1)answer.pop();else answer.push(pool[n]);draw()}
  window.deliverOrder=()=>done(answer.join(' ')===steps);return draw()
  }
- if([1,6,9].includes(i)){
- let tasks={1:['开库','点货','交班'],6:['接机','审稿','入场'],9:['家访','送餐','回访']}[i]
+ if(shiftAgenda.has(i)||[1,6,9].includes(i)){
+ let tasks=shiftAgenda.get(i)||{1:['开库','点货','交班'],6:['接机','审稿','入场'],9:['家访','送餐','回访']}[i]
  let order=[0,1,2].sort(()=>Math.random()-.5),ans=[]
  function scheduleDay(){modal(j[0]+' · 排班','<p>三件事，按照约定时间从早到晚安排。</p><div class="ticket">'+(ans.map(n=>tasks[n]).join(' → ')||'等待安排')+'</div><p></p>'+tasks.map((k,n)=>opt(k,clock((j[3]+order[n]*2)*60+15),'pickTask('+n+')',ans.includes(n))).join('')+btn('重新排','pickTask(-1)')+btn('提交排班','sendPlan()','primary',ans.length!==3),true)}
  window.pickTask=n=>{if(n<0)ans=[];else ans.push(n);scheduleDay()}
  window.sendPlan=()=>done(ans.every((n,k)=>order[n]===k));return scheduleDay()
  }
- if([3,7,11].includes(i)){
+ if(auditJobs.has(i)||[3,7,11].includes(i)){
  let bad=Math.floor(Math.random()*6),val=10+Math.floor(Math.random()*70)
  modal(j[0]+' · '+j[10],'<p>允许误差 ±2，请找出唯一超出范围的数据。</p><div class="ticket">基准值 '+val+'</div><p></p><div class="grid">'+Array.from({length:6},(_,n)=>btn('0'+(n+1)+'　'+(val+(n===bad?date+3:Math.floor(Math.random()*5)-2)),'checkRow('+n+')')).join('')+'</div>',true)
  window.checkRow=n=>done(n===bad);return

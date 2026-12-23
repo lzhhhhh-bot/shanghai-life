@@ -72,7 +72,7 @@ function homesUI(buy){
  let ids=homes.map((_,i)=>i).filter(i=>!buy||homes[i][3]).sort((a,b)=>homes[a][buy?3:2]-homes[b][buy?3:2])
  modal(buy?'买房 · 首付两成':'租房 · 月付','<p>余额 '+cash(S.money)+' · 距离以人民广场为中心。价格为游戏估算。先到附近看房，确认入住才起租。</p>'+ids.map(i=>{
  let [name,n,r,p,c,size,kind,d]=homes[i]
- let km=S.job<0?'':(' · 到单位 '+Math.ceil(lengthOf(course(n,S.job+1)))+' km')
+ let km=S.job<0?'':(' · 到单位 '+Math.ceil(lengthOf(course(n,jobSite(S.job))))+' km')
  return opt(name+'　'+(buy?cash(p/10000)+' 万':cash(r)+'/月'),size+'㎡ · 距中心 '+d.toFixed(1)+' km'+km+'<br>'+(buy?'月供 '+cash(Math.ceil(p*.8/240)):p?'房价 '+p/10000+' 万':'首月 '+cash(r))+' · 车位 '+cash(c)+'/月','changeHouse('+i+','+buy+')',!buy&&S.houseId===i)
  }).join(''))
 }

@@ -16,7 +16,7 @@ function course(a,b,k=0){
  return r
 }
 const lengthOf=r=>r.slice(1).reduce((s,p,i)=>s+gap(p,r[i]),0)
-function distance(j,k=0){return Math.ceil(lengthOf(course(S.loc,jobs.indexOf(j)+1,k)))}
+function distance(j,k=0){return Math.ceil(lengthOf(course(S.loc,jobSite(jobs.indexOf(j)),k)))}
 function buildAtlas(){
  atlas=new T.Scene();atlas.background=new T.Color(0x66b7c5);eye=new T.OrthographicCamera(-1,1,1,-1,.1,400)
  let sun2=new T.DirectionalLight(0xffeed9,2.1);sun2.position.set(-36,60,20);atlas.add(sun2,new T.HemisphereLight(0xfff9e7,0xabc2c9,1.86))
@@ -107,13 +107,13 @@ function selectHub(i){
  atlasCard()
 }
 function atlasCard(){
- let here=S.loc===focus,j=jobs[focus-1]
- $('route').innerHTML='<b>'+hubs[focus].name+'</b><small>'+(j?j[1]+' · '+j[0]+'　'+wage(focus-1):'春风里 · 沿街商铺与滨江步道')+'</small><div>'+
- (j?btn(S.job===focus-1?'去打卡':'看招聘','openPost('+focus+')','dark'):'')+
+ let here=S.loc===focus,j=jobs[focus-1],hereJob=jobSite(S.job)===focus
+ $('route').innerHTML='<b>'+hubs[focus].name+'</b><small>'+(j?j[1]+' · '+siteListing(focus):'春风里 · 沿街商铺与滨江步道')+'</small><div>'+
+ (j?btn(hereJob?'工作与招聘':'看招聘','openPost('+focus+')','dark'):'')+
  (here?btn('进入街景','localVisit()','primary'):btn('前往 · '+Math.ceil(lengthOf(course(S.loc,focus)))+' km','journey('+focus+')','primary'))+'</div>'
 }
 function localVisit(){leaveMap()}
-function openPost(n){if(S.job===n-1)workUI();else post(n-1)}
+function openPost(n){let ids=siteJobs(n);if(ids.length===1)return ids[0]===S.job?workUI():post(ids[0]);board(0,n)}
 function mapUI(i=S.loc){
  if(ride)return
  closeBox();if(!atlas)buildAtlas()
@@ -128,7 +128,7 @@ function leaveMap(arrived=false){
  aerial=false;$('atlas').hidden=true;$('hud').hidden=$('markers').hidden=false
 }
 function zoomBy(r){if(!ride)span=clamp(span*r,3,185)}
-function directory(){modal('上海 · 地点索引',hubs.map((h,n)=>opt(h.name,n?jobs[n-1][1]+' · '+jobs[n-1][0]:'住处与生活街区','closeBox();selectHub('+n+')')).join(''))}
+function directory(){modal('上海 · 地点索引',hubs.map((h,n)=>opt(h.name,n?jobs[n-1][1]+' · '+siteListing(n):'住处与生活街区','closeBox();selectHub('+n+')')).join(''))}
 let touchMap=new Map()
 const glassMap=$('atlas')
 glassMap.onpointerdown=e=>{
